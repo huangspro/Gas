@@ -41,18 +41,18 @@ class Gas:
             float: 对应的摩尔吸光系数，无法获取时返回 -1。
 
         Example:
-            >>> gas = Gas("CO2", 0.5)
-            >>> gas.set_epsilon(400, 1.0)
+            >>> domain = Gas("CO2", 0.5)
+            >>> domain.set_epsilon(400, 1.0)
             True
-            >>> gas.set_epsilon(500, 2.0)
+            >>> domain.set_epsilon(500, 2.0)
             True
-            >>> gas.set_epsilon(600, 4.0)
+            >>> domain.set_epsilon(600, 4.0)
             True
-            >>> gas.get_epsilon(450)
+            >>> domain.get_epsilon(450)
             1.5
-            >>> gas.get_epsilon(500)
+            >>> domain.get_epsilon(500)
             2.0
-            >>> gas.get_epsilon(650)
+            >>> domain.get_epsilon(650)
             -1
         """
         if not self.wavelengths:
@@ -92,16 +92,16 @@ class Gas:
             bool: 设置成功返回 True。
 
         Example:
-            >>> gas = Gas("CO2", 0.5)
-            >>> gas.set_epsilon(500, 2.0)
+            >>> domain = Gas("CO2", 0.5)
+            >>> domain.set_epsilon(500, 2.0)
             True
-            >>> gas.set_epsilon(400, 1.0)
+            >>> domain.set_epsilon(400, 1.0)
             True
-            >>> gas.set_epsilon(500, 3.0)
+            >>> domain.set_epsilon(500, 3.0)
             True
-            >>> gas.epsilon[500]
+            >>> domain.epsilon[500]
             3.0
-            >>> gas.wavelengths
+            >>> domain.wavelengths
             [400, 500]
         """
         # 二分查找插入位置。

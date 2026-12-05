@@ -1,8 +1,7 @@
 import numpy as np
-import matplotlib.pyplot as plt
 
-from gas.experiment_object import GasAbsorptionCell, Light, Gas
-from utils.utils import Visualization
+from domain.experiment_object import GasAbsorptionCell, Light, Gas
+from utils import Visualization
 
 
 def gaussian(x, center, width, amplitude):

@@ -1,6 +1,6 @@
 import math
 
-from gas.experiment_object import GasAbsorptionCell, Light, Gas
+from domain.experiment_object import GasAbsorptionCell, Light, Gas
 
 
 def test_light():

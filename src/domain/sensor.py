@@ -1,6 +1,6 @@
 import abc
 
-from gas.experiment_object import Light
+from domain.experiment_object import Light
 
 
 class Sensor(abc.ABC):

@@ -1,6 +1,6 @@
 import numpy as np
 
-from gas.experiment_object import Light, Gas
+from domain.experiment_object import Light, Gas
 
 
 def least_squares(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
