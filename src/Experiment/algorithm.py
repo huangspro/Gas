@@ -53,12 +53,3 @@ class Algorithm(abc.ABC):
         """
         pass
 
-    def score(self) -> float:
-        """计算算法的评分。
-
-        用于评价当前算法的执行效果。
-
-        Returns:
-            float: 算法评分。
-        """
-        pass
