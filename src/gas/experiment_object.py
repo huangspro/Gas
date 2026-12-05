@@ -251,26 +251,89 @@ class Light:
         return y1 + (y2 - y1) * ((wave_length - x1) / (x2 - x1))
 
 
+
 class GasAbsorptionCell:
+    """气体吸收池，用于模拟光经过多种气体介质后的光强变化。
+
+    根据 Beer-Lambert 定律，计算多种气体共同作用下，
+    入射光经过气体吸收后的出射光谱。
+
+    Attributes:
+        light_in (Light): 入射光对象。
+        gas_list (list[Gas]): 吸收池中的气体列表。
+        light_path_distance (float): 光在气体中的传播距离。
+        light_out (Light): 经过气体吸收后的出射光对象。
+    """
+
     def __init__(
         self, light_in: Light, gas_list: list[Gas], light_path_distance: float
     ):
+        """初始化气体吸收池。
+
+        Args:
+            light_in (Light): 入射光对象。
+            gas_list (list[Gas]): 参与光吸收的气体列表。
+            light_path_distance (float): 光在气体中的传播距离。
+        """
         self.light_in = light_in
         self.gas_list = gas_list
         self.light_path_distance = light_path_distance
+
+        # 初始化出射光，其波长范围与入射光保持一致。
         self.light_out = Light(
             self.light_in.min_wave_length, self.light_in.max_wave_length
         )
 
     def forward(self):
-        for gas in self.gas_list:
-            for wave_length in gas.wavelengths:
-                out = self.light_in.get_intensity(wave_length) * math.e ** (
-                    -self.light_ingas.get_epsilon(wave_length)
-                    * self.light_path_distance
-                    * gas.concentration
-                )
-                self.light_out.set_intensity_by_wave_length(
-                    wave_length, self.light_out.get_intensity(wave_length) + out
+        """计算多种气体共同吸收后的出射光谱。
+
+        使用 Beer-Lambert 定律计算各波长的透射光强：
+
+            I(λ) = I0(λ) * exp(-L * Σ(εi(λ) * Ci))
+
+        其中：
+            I(λ): 波长 λ 对应的透射光强。
+            I0(λ): 波长 λ 对应的入射光强。
+            L: 光在气体中的传播距离。
+            εi(λ): 第 i 种气体对波长 λ 的吸收系数。
+            Ci: 第 i 种气体的浓度。
+
+        所有气体的吸收作用通过指数项累积，
+        最后统一计算透射光强，而不是分别计算后累加。
+
+        Returns:
+            None: 计算结果保存在 self.light_out 中。
+
+        Example:
+            >>> light = Light(400, 800)
+            >>> gas1 = Gas(...)
+            >>> gas2 = Gas(...)
+            >>> cell = GasAbsorptionCell(
+            ...     light_in=light,
+            ...     gas_list=[gas1, gas2],
+            ...     light_path_distance=10.0
+            ... )
+            >>> cell.forward()
+            >>> intensity = cell.light_out.get_intensity(500)
+        """
+        # 遍历入射光的所有波长。
+        for wave_length in range(
+            self.light_in.min_wave_length,
+            self.light_in.max_wave_length + 1
+        ):
+            # 累加所有气体在当前波长下的吸收贡献。
+            total_absorption = 0
+            for gas in self.gas_list:
+                total_absorption += (
+                    gas.get_epsilon(wave_length) * gas.concentration
                 )
 
+            # 根据 Beer-Lambert 定律计算当前波长的透射光强。
+            out = self.light_in.get_intensity(wave_length) * math.e ** (
+                -self.light_path_distance * total_absorption
+            )
+
+            # 设置出射光对应波长的光强。
+            self.light_out.set_intensity_by_wave_length(
+                wave_length, out
+            )
