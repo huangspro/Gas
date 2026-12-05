@@ -251,7 +251,6 @@ class Light:
         return y1 + (y2 - y1) * ((wave_length - x1) / (x2 - x1))
 
 
-
 class GasAbsorptionCell:
     """气体吸收池，用于模拟光经过多种气体介质后的光强变化。
 
@@ -318,15 +317,12 @@ class GasAbsorptionCell:
         """
         # 遍历入射光的所有波长。
         for wave_length in range(
-            self.light_in.min_wave_length,
-            self.light_in.max_wave_length + 1
+            self.light_in.min_wave_length, self.light_in.max_wave_length + 1
         ):
             # 累加所有气体在当前波长下的吸收贡献。
             total_absorption = 0
             for gas in self.gas_list:
-                total_absorption += (
-                    gas.get_epsilon(wave_length) * gas.concentration
-                )
+                total_absorption += gas.get_epsilon(wave_length) * gas.concentration
 
             # 根据 Beer-Lambert 定律计算当前波长的透射光强。
             out = self.light_in.get_intensity(wave_length) * math.e ** (
@@ -334,6 +330,4 @@ class GasAbsorptionCell:
             )
 
             # 设置出射光对应波长的光强。
-            self.light_out.set_intensity_by_wave_length(
-                wave_length, out
-            )
+            self.light_out.set_intensity_by_wave_length(wave_length, out)
