@@ -130,7 +130,11 @@ class Light:
     """
 
     def __init__(
-        self, min_wave_length: int, max_wave_length: int, step: float, is_flat: bool
+        self,
+        min_wave_length: int,
+        max_wave_length: int,
+        step: float,
+        is_flat: bool = False,
     ):
         """初始化光源对象。
 
@@ -280,7 +284,9 @@ class GasAbsorptionCell:
 
         # 初始化出射光，其波长范围与入射光保持一致。
         self.light_out = Light(
-            self.light_in.min_wave_length, self.light_in.max_wave_length
+            self.light_in.min_wave_length,
+            self.light_in.max_wave_length,
+            self.light_in.step,
         )
 
     def forward(self):
