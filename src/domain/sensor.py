@@ -11,7 +11,7 @@ class Sensor(abc.ABC):
 
     Attributes:
         _name (str): 传感器名称。
-        real_input (Light): 传感器接收到的实际光信号。
+        sensor_input (Light): 传感器接收到的实际光信号。
         sensor_output (list[float]): 传感器各通道的输出结果。
     """
 
@@ -24,7 +24,7 @@ class Sensor(abc.ABC):
         self._name = name
 
         # 传感器接收到的实际光信号，默认初始化为零光强。
-        self.real_input: Light = Light(0, 0, 0)
+        self.sensor_input: Light = Light(0, 0, 0)
 
         # 存储传感器各通道的输出结果。
         self.sensor_output: dict[str, float] = {}
@@ -35,7 +35,7 @@ class Sensor(abc.ABC):
         Args:
             real_light_in (Light): 输入到传感器的实际光信号。
         """
-        self.real_input = real_light_in
+        self.sensor_input = real_light_in
 
     @abc.abstractmethod
     def output(self) -> list[float]:
@@ -92,7 +92,7 @@ class TCS3448(Sensor):
                 # 判断波长是否处于当前通道的响应范围内。
                 if min_wl <= wave_length <= max_wl:
                     self.sensor_output[channel] += (
-                        response * self.real_input.get_intensity(wave_length)
+                        response * self.sensor_input.get_intensity(wave_length)
                     )
 
         return self.sensor_output
