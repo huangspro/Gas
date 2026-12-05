@@ -52,4 +52,3 @@ class Algorithm(abc.ABC):
             >>> print(result)
         """
         pass
-

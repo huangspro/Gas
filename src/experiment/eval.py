@@ -7,12 +7,10 @@ from experiment.algorithm import Algorithm
 
 
 class EvaluationMachine:
-    def __init__(self, algorithm:Algorithm, dataset:GasDataset, **kwargs) -> None:
+    def __init__(self, algorithm: Algorithm, dataset: GasDataset, **kwargs) -> None:
         self.dataset = dataset
         self.algorithm = algorithm
         self.kwargs = kwargs
-
-
 
     def eval(self):
         # build experiment environment
@@ -35,4 +33,6 @@ class EvaluationMachine:
             self.algorithm.algorithm_input(list(sensor.sensor_output.values()))
             self.algorithm.run()
 
-            print(f"algorithm {self.algorithm.name} output: {self.algorithm.al_output}\nreal combination: {gas_combination}")
+            print(
+                f"algorithm {self.algorithm.name} output: {self.algorithm.al_output}\nreal combination: {gas_combination}"
+            )
