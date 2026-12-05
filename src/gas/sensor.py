@@ -27,7 +27,7 @@ class Sensor(abc.ABC):
         self.real_input: Light = Light(0, 0, 0)
 
         # 存储传感器各通道的输出结果。
-        self.sensor_output: list[float] = []
+        self.sensor_output: dict[str, float] = {}
 
     def real_input(self, real_light_in):
         """设置传感器接收到的实际光信号。
@@ -50,88 +50,49 @@ class Sensor(abc.ABC):
 
 
 class TCS3448(Sensor):
-    """TCS3448 光传感器模型。
-
-    用于模拟 TCS3448 传感器对不同波长光信号的响应。
-
-    根据各通道的波长响应范围，以及传感器在不同波长下的响应函数，
-    计算各通道接收到的光信号强度。
-
-    Attributes:
-        response_function (dict[float, float]):
-            传感器的光谱响应函数。
-            Key 为波长，Value 为该波长对应的响应系数。
-
-        channel_ranges (list[tuple[float, float]]):
-            各个通道的波长响应范围。
-            每个元素由最小波长和最大波长组成。
-            列表索引对应芯片中通道的实际索引。
-    """
+    """TCS3448 光传感器模型。"""
 
     def __init__(self):
-        """初始化 TCS3448 传感器。
-
-        设置传感器名称，并初始化光谱响应函数和通道波长范围。
-        """
+        """初始化 TCS3448 传感器。"""
         super().__init__("TCS3448")
 
         # 存储不同波长对应的传感器响应系数。
         self.response_function: dict[float, float] = {}
 
-        # 存储各通道的波长响应范围。
-        # 列表中的索引即为芯片中对应通道的实际索引。
-        self.channel_ranges: list[tuple[float, float]] = []
+        # 各通道的波长响应范围，Key 为通道名称。
+        self.channel_ranges: dict[str, tuple[float, float]] = {
+            "F1": (397, 417),
+            "F2": (414, 434),
+            "FZ": (440, 460),
+            "F3": (463, 483),
+            "F4": (506, 526),
+            "FY": (550, 570),
+            "F5": (536, 556),
+            "FXL": (586, 606),
+            "F6": (626, 646),
+            "F7": (677, 697),
+            "F8": (738, 758),
+            "NIR": (845, 865),
+        }
 
-    def output(self) -> list[float]:
+    def output(self) -> dict[str, float]:
         """计算 TCS3448 各通道的输出值。
 
-        根据每个通道的波长响应范围，遍历光谱响应函数，
-        累加该通道范围内各波长对应的输入光强与响应系数的乘积。
-
-        计算公式：
-
-            Output[i] = Σ (R(λ) * I(λ))
-
-        其中：
-            Output[i]: 第 i 个通道的输出值。
-            R(λ): 传感器在波长 λ 下的响应系数。
-            I(λ): 输入光信号在波长 λ 下的光强。
-
         Returns:
-            list[float]: 各通道计算得到的输出值。
-                列表索引与传感器通道索引对应。
-
-        Examples:
-            >>> sensor = TCS3448()
-            >>> sensor.response_function = {
-            ...     400.0: 0.5,
-            ...     500.0: 0.8,
-            ...     600.0: 0.3
-            ... }
-            >>> sensor.channel_ranges = [
-            ...     (400.0, 500.0),
-            ...     (500.0, 600.0)
-            ... ]
-            >>> # 设置实际光信号后计算各通道输出。
-            >>> result = sensor.output()
+            dict[str, float]: 以通道名称为 Key 的输出结果。
         """
-        # 初始化各通道输出值，默认输出为零。
-        self.sensor_output = [0 for i in range(len(self.channel_ranges))]
 
-        # 遍历传感器的所有通道。
-        for cr in range(len(self.channel_ranges)):
-            # 获取当前通道的波长响应范围。
-            min_wl = self.channel_ranges[cr][0]
-            max_wl = self.channel_ranges[cr][1]
+        # 初始化各通道输出值。
+        self.sensor_output = {channel: 0.0 for channel in self.channel_ranges}
 
-            # 遍历光谱响应函数中定义的所有波长。
-            for wave_length in self.response_function.keys():
-                # 判断当前波长是否处于当前通道的响应范围内。
+        # 遍历所有通道。
+        for channel, (min_wl, max_wl) in self.channel_ranges.items():
+            # 遍历光谱响应函数中的所有波长。
+            for wave_length, response in self.response_function.items():
+                # 判断波长是否处于当前通道的响应范围内。
                 if min_wl <= wave_length <= max_wl:
-                    # 累加当前波长对应的输入光强与传感器响应系数的乘积。
-                    self.sensor_output[cr] += self.response_function[
-                        wave_length
-                    ] * self.real_input.get_intensity(wave_length)
+                    self.sensor_output[channel] += (
+                        response * self.real_input.get_intensity(wave_length)
+                    )
 
-        # 返回所有通道的输出结果。
         return self.sensor_output
