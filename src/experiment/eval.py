@@ -60,13 +60,13 @@ class EvaluationMachine:
 
         # 随机生成不同气体数量对应的气体组合。
         # 字典的 key 为气体数量，value 为对应的随机气体组合。
-        gas_dict = {}
+        gas_dict: dict[int, list[Gas]] = {}
 
         # 遍历不同的气体数量，生成对应的随机组合。
         for num_of_gas in range(1, len(self.dataset) + 1):
             # 从数据集中无放回地随机抽取指定数量的气体。
             gas_dict[num_of_gas] = random.sample(
-                list(self.dataset.keys()),
+                list(self.dataset.data.values()),
                 num_of_gas,
             )
 
@@ -84,7 +84,6 @@ class EvaluationMachine:
                 gas_combination,
                 light_path_distances,
             )
-
             # 执行光谱吸收模拟，计算吸收后的出射光谱。
             cell.forward()
 
@@ -104,13 +103,13 @@ class EvaluationMachine:
             print(
                 f"algorithm {self.algorithm.name} output: "
                 f"{self.algorithm.al_output}\n"
-                f"real combination: {gas_combination}"
+                f"real combination: {[gas.concentration for gas in gas_combination]}"
             )
 
             # 累加当前实验的预测误差。
             score += sum(
-                (self.algorithm.al_output[i] - gas_combination[i]) ** 2
-                for i in range(len(self.algorithm.al_output))
+                (self.algorithm.al_output[i] - gas_combination[i].concentration) ** 2
+                for i in range(len(gas_combination))
             )
 
         print(f"all test finished, the score of algorithm = {score}")

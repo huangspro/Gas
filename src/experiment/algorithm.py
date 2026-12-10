@@ -1,6 +1,7 @@
 import abc
 import subprocess
 
+
 class Algorithm(abc.ABC):
     """算法抽象基类，定义算法的统一接口。
 
@@ -113,17 +114,14 @@ class CAlgorithm(Algorithm):
             [self.exe_path],
             input=" ".join(map(str, self.al_input)) + "\n",
             capture_output=True,
-            text=True
+            text=True,
         )
 
         if result.returncode != 0:
             raise RuntimeError(
-                f"算法执行失败，退出码：{result.returncode}，"
-                f"错误信息：{result.stderr}"
+                f"算法执行失败，退出码：{result.returncode}，错误信息：{result.stderr}"
             )
 
-        self.al_output = [
-            float(i) for i in result.stdout.split()
-        ]
+        self.al_output = [float(i) for i in result.stdout.split()]
 
         return self.al_output

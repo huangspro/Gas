@@ -24,7 +24,7 @@ class Sensor(abc.ABC):
         self._name = name
 
         # 传感器接收到的实际光信号，默认初始化为零光强。
-        self.sensor_input: Light = Light(0, 0, 0)
+        self.sensor_input: Light = Light(10, 100, 1)
 
         # 存储传感器各通道的输出结果。
         self.sensor_output: dict[str, float] = {}

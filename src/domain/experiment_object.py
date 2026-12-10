@@ -278,9 +278,9 @@ class GasAbsorptionCell:
             gas_list (list[Gas]): 参与光吸收的气体列表。
             light_path_distance (float): 光在气体中的传播距离。
         """
-        self.light_in = light_in
-        self.gas_list = gas_list
-        self.light_path_distance = light_path_distance
+        self.light_in: Light = light_in
+        self.gas_list: list[Gas] = gas_list
+        self.light_path_distance: float = light_path_distance
 
         # 初始化出射光，其波长范围与入射光保持一致。
         self.light_out = Light(
