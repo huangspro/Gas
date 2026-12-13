@@ -143,7 +143,6 @@ def create_random_gas_absorption_cell(
     )
 
 
-
 def create_random_tcs3448(
     min_wave_length: int = 390,
     max_wave_length: int = 870,
@@ -182,8 +181,6 @@ def create_random_tcs3448(
     for index in range(count + 1):
         wave_length = min_wave_length + index * step
 
-        sensor.response_function[wave_length] = random.uniform(
-            *response_range
-        )
+        sensor.response_function[wave_length] = random.uniform(*response_range)
 
     return sensor
