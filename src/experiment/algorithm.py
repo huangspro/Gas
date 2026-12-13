@@ -15,7 +15,7 @@ class Algorithm(abc.ABC):
         al_output (list[float]): 算法输出数据。
     """
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         """初始化算法对象。
 
         设置算法名称，并初始化输入数据和输出数据。
@@ -27,7 +27,7 @@ class Algorithm(abc.ABC):
         self.al_input: list[float] = []
         self.al_output: list[float] = []
 
-    def algorithm_input(self, al_input: list[float]):
+    def algorithm_input(self, al_input: list[float]) -> None:
         """设置算法的输入数据。
 
         Args:
@@ -72,7 +72,7 @@ class CAlgorithm(Algorithm):
         exe_path (str): 外部可执行文件的路径。
     """
 
-    def __init__(self, name: str, exe_path: str):
+    def __init__(self, name: str, exe_path: str) -> None:
         """初始化外部可执行文件算法对象。
 
         设置算法名称和外部可执行文件路径。
@@ -110,7 +110,7 @@ class CAlgorithm(Algorithm):
             >>> result = algorithm.run()
             >>> print(result)
         """
-        result = subprocess.run(
+        result: subprocess.CompletedProcess[str] = subprocess.run(
             [self.exe_path],
             input=" ".join(map(str, self.al_input)) + "\n",
             capture_output=True,

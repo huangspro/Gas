@@ -1,5 +1,3 @@
-""" """
-
 import math
 from bisect import bisect_left
 
@@ -14,17 +12,17 @@ class Gas:
         wavelengths (list[float]): 按升序排列的波长列表。
     """
 
-    def __init__(self, name: str, concentration: float):
+    def __init__(self, name: str, concentration: float) -> None:
         """初始化气体对象。
 
         Args:
             name: 气体名称。
             concentration: 气体浓度。
         """
-        self.name = name
-        self.concentration = concentration
-        self.epsilon = {}
-        self.wavelengths = []
+        self.name: str = name
+        self.concentration: float = concentration
+        self.epsilon: dict[float, float] = {}
+        self.wavelengths: list[float] = []
 
     def get_epsilon(self, wave_length: float) -> float:
         """获取指定波长对应的摩尔吸光系数，支持线性插值。
@@ -39,27 +37,12 @@ class Gas:
 
         Returns:
             float: 对应的摩尔吸光系数，无法获取时返回 -1。
-
-        Example:
-            >>> domain = Gas("CO2", 0.5)
-            >>> domain.set_epsilon(400, 1.0)
-            True
-            >>> domain.set_epsilon(500, 2.0)
-            True
-            >>> domain.set_epsilon(600, 4.0)
-            True
-            >>> domain.get_epsilon(450)
-            1.5
-            >>> domain.get_epsilon(500)
-            2.0
-            >>> domain.get_epsilon(650)
-            -1
         """
         if not self.wavelengths:
             return -1
 
         # 二分查找目标波长的位置。
-        index = bisect_left(self.wavelengths, wave_length)
+        index: int = bisect_left(self.wavelengths, wave_length)
 
         # 精确匹配。
         if index < len(self.wavelengths) and self.wavelengths[index] == wave_length:
@@ -70,11 +53,11 @@ class Gas:
             return -1
 
         # 获取相邻两个波长及其对应的吸光系数。
-        x1 = self.wavelengths[index - 1]
-        x2 = self.wavelengths[index]
+        x1: float = self.wavelengths[index - 1]
+        x2: float = self.wavelengths[index]
 
-        y1 = self.epsilon[x1]
-        y2 = self.epsilon[x2]
+        y1: float = self.epsilon[x1]
+        y2: float = self.epsilon[x2]
 
         # 使用线性插值计算目标波长对应的吸光系数。
         return y1 + (y2 - y1) * ((wave_length - x1) / (x2 - x1))
@@ -90,22 +73,9 @@ class Gas:
 
         Returns:
             bool: 设置成功返回 True。
-
-        Example:
-            >>> domain = Gas("CO2", 0.5)
-            >>> domain.set_epsilon(500, 2.0)
-            True
-            >>> domain.set_epsilon(400, 1.0)
-            True
-            >>> domain.set_epsilon(500, 3.0)
-            True
-            >>> domain.epsilon[500]
-            3.0
-            >>> domain.wavelengths
-            [400, 500]
         """
         # 二分查找插入位置。
-        index = bisect_left(self.wavelengths, wave_length)
+        index: int = bisect_left(self.wavelengths, wave_length)
 
         # 新波长，插入有序列表。
         if index == len(self.wavelengths) or self.wavelengths[index] != wave_length:
@@ -135,7 +105,7 @@ class Light:
         max_wave_length: int,
         step: float,
         is_flat: bool = False,
-    ):
+    ) -> None:
         """初始化光源对象。
 
         Args:
@@ -153,34 +123,28 @@ class Light:
         if min_wave_length > max_wave_length:
             raise ValueError("最小波长不能大于最大波长")
 
-        self.min_wave_length = min_wave_length
-        self.max_wave_length = max_wave_length
-        self.step = step
-        self.is_flat = is_flat
-        self.intensity = {}
-        self.wavelengths = []
+        self.min_wave_length: int = min_wave_length
+        self.max_wave_length: int = max_wave_length
+        self.step: float = step
+        self.is_flat: bool = is_flat
+        self.intensity: dict[float, float] = {}
+        self.wavelengths: list[float] = []
 
-    def init_flat_intensity(self, flat_intensity: float):
+    def init_flat_intensity(self, flat_intensity: float) -> None:
         """初始化平坦光强分布。
 
         将指定波长范围内的所有波长设置为相同光强。
 
         Args:
             flat_intensity: 需要设置的统一光强。
-
-        Example:
-            >>> light = Light(400, 700, 10, True)
-            >>> light.init_flat_intensity(1.0)
-            >>> light.intensity[400]
-            1.0
         """
         self.intensity.clear()
         self.wavelengths.clear()
 
-        count = int((self.max_wave_length - self.min_wave_length) / self.step)
+        count: int = int((self.max_wave_length - self.min_wave_length) / self.step)
 
         for index in range(count + 1):
-            wave_length = self.min_wave_length + index * self.step
+            wave_length: float = self.min_wave_length + index * self.step
             self.intensity[wave_length] = flat_intensity
             self.wavelengths.append(wave_length)
 
@@ -199,18 +163,9 @@ class Light:
 
         Returns:
             bool: 设置成功返回 True。
-
-        Example:
-            >>> light = Light(400, 700, 10, False)
-            >>> light.set_intensity_by_wave_length(450, 1.5)
-            True
-            >>> light.set_intensity_by_wave_length(450, 2.0)
-            True
-            >>> light.intensity[450]
-            2.0
         """
         if wave_length not in self.intensity:
-            index = bisect_left(self.wavelengths, wave_length)
+            index: int = bisect_left(self.wavelengths, wave_length)
             self.wavelengths.insert(index, wave_length)
 
         self.intensity[wave_length] = intensity
@@ -234,7 +189,7 @@ class Light:
             return -1
 
         # 二分查找目标波长的位置。
-        index = bisect_left(self.wavelengths, wave_length)
+        index: int = bisect_left(self.wavelengths, wave_length)
 
         # 精确匹配。
         if index < len(self.wavelengths) and self.wavelengths[index] == wave_length:
@@ -245,11 +200,11 @@ class Light:
             return -1
 
         # 获取相邻的两个波长。
-        x1 = self.wavelengths[index - 1]
-        x2 = self.wavelengths[index]
+        x1: float = self.wavelengths[index - 1]
+        x2: float = self.wavelengths[index]
 
-        y1 = self.intensity[x1]
-        y2 = self.intensity[x2]
+        y1: float = self.intensity[x1]
+        y2: float = self.intensity[x2]
 
         # 使用线性插值计算目标波长对应的光强。
         return y1 + (y2 - y1) * ((wave_length - x1) / (x2 - x1))
@@ -269,8 +224,11 @@ class GasAbsorptionCell:
     """
 
     def __init__(
-        self, light_in: Light, gas_list: list[Gas], light_path_distance: float
-    ):
+        self,
+        light_in: Light,
+        gas_list: list[Gas],
+        light_path_distance: float,
+    ) -> None:
         """初始化气体吸收池。
 
         Args:
@@ -283,13 +241,13 @@ class GasAbsorptionCell:
         self.light_path_distance: float = light_path_distance
 
         # 初始化出射光，其波长范围与入射光保持一致。
-        self.light_out = Light(
+        self.light_out: Light = Light(
             self.light_in.min_wave_length,
             self.light_in.max_wave_length,
             self.light_in.step,
         )
 
-    def forward(self):
+    def forward(self) -> None:
         """计算多种气体共同吸收后的出射光谱。
 
         使用 Beer-Lambert 定律计算各波长的透射光强：
@@ -308,30 +266,18 @@ class GasAbsorptionCell:
 
         Returns:
             None: 计算结果保存在 self.light_out 中。
-
-        Example:
-            >>> light = Light(400, 800)
-            >>> gas1 = Gas(...)
-            >>> gas2 = Gas(...)
-            >>> cell = GasAbsorptionCell(
-            ...     light_in=light,
-            ...     gas_list=[gas1, gas2],
-            ...     light_path_distance=10.0
-            ... )
-            >>> cell.forward()
-            >>> intensity = cell.light_out.get_intensity(500)
         """
         # 遍历入射光的所有波长。
         for wave_length in range(
             self.light_in.min_wave_length, self.light_in.max_wave_length + 1
         ):
             # 累加所有气体在当前波长下的吸收贡献。
-            total_absorption = 0
+            total_absorption: float = 0.0
             for gas in self.gas_list:
                 total_absorption += gas.get_epsilon(wave_length) * gas.concentration
 
             # 根据 Beer-Lambert 定律计算当前波长的透射光强。
-            out = self.light_in.get_intensity(wave_length) * math.e ** (
+            out: float = self.light_in.get_intensity(wave_length) * math.e ** (
                 -self.light_path_distance * total_absorption
             )
 

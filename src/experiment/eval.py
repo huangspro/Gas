@@ -29,7 +29,7 @@ class EvaluationMachine:
         dataset: GasDataset,
         sensor: Sensor,
         light_in: Light,
-        **kwargs,
+        **kwargs: object,
     ) -> None:
         """初始化光谱算法评估机。
 
@@ -40,13 +40,13 @@ class EvaluationMachine:
             light_in: 入射光源实例。
             **kwargs: 其他可选实验配置参数。
         """
-        self.dataset = dataset
-        self.algorithm = algorithm
-        self.sensor = sensor
-        self.light_in = light_in
-        self.kwargs = kwargs
+        self.dataset: GasDataset = dataset
+        self.algorithm: Algorithm = algorithm
+        self.sensor: Sensor = sensor
+        self.light_in: Light = light_in
+        self.kwargs: dict[str, object] = kwargs
 
-    def eval(self):
+    def eval(self) -> float:
         """执行光谱吸收实验并评估算法性能。
 
         首先随机生成不同气体数量对应的气体组合，然后构建气体
@@ -55,7 +55,7 @@ class EvaluationMachine:
         组合之间的误差。
 
         Returns:
-            实验累计误差。
+            float: 实验累计误差。
         """
 
         # 随机生成不同气体数量对应的气体组合。
@@ -71,19 +71,20 @@ class EvaluationMachine:
             )
 
         # 随机设置光在气体吸收池中的传播距离，范围为 [1, 10]。
-        light_path_distances = random.uniform(1, 10)
+        light_path_distances: float = random.uniform(1, 10)
 
         # 初始化实验累计误差。
-        score = 0
+        score: float = 0.0
 
         # 遍历不同气体数量对应的实验组合。
         for num_of_gas, gas_combination in gas_dict.items():
             # 根据入射光源、气体组合和光程距离构建气体吸收池。
-            cell = GasAbsorptionCell(
+            cell: GasAbsorptionCell = GasAbsorptionCell(
                 self.light_in,
                 gas_combination,
                 light_path_distances,
             )
+
             # 执行光谱吸收模拟，计算吸收后的出射光谱。
             cell.forward()
 
@@ -113,3 +114,5 @@ class EvaluationMachine:
             )
 
         print(f"all test finished, the score of algorithm = {score}")
+
+        return score

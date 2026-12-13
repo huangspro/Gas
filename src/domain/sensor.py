@@ -12,16 +12,16 @@ class Sensor(abc.ABC):
     Attributes:
         _name (str): 传感器名称。
         sensor_input (Light): 传感器接收到的实际光信号。
-        sensor_output (list[float]): 传感器各通道的输出结果。
+        sensor_output (dict[str, float]): 传感器各通道的输出结果。
     """
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         """初始化传感器。
 
         Args:
             name (str): 传感器名称。
         """
-        self._name = name
+        self._name: str = name
 
         # 传感器接收到的实际光信号，默认初始化为零光强。
         self.sensor_input: Light = Light(10, 100, 1)
@@ -29,7 +29,7 @@ class Sensor(abc.ABC):
         # 存储传感器各通道的输出结果。
         self.sensor_output: dict[str, float] = {}
 
-    def real_input(self, real_light_in):
+    def real_input(self, real_light_in: Light) -> None:
         """设置传感器接收到的实际光信号。
 
         Args:
@@ -38,13 +38,13 @@ class Sensor(abc.ABC):
         self.sensor_input = real_light_in
 
     @abc.abstractmethod
-    def output(self) -> list[float]:
+    def output(self) -> dict[str, float]:
         """计算并返回传感器的输出结果。
 
         该方法为抽象方法，需要由具体传感器子类实现。
 
         Returns:
-            list[float]: 传感器各通道的输出数据。
+            dict[str, float]: 传感器各通道的输出数据。
         """
         pass
 
@@ -52,7 +52,7 @@ class Sensor(abc.ABC):
 class TCS3448(Sensor):
     """TCS3448 光传感器模型。"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """初始化 TCS3448 传感器。"""
         super().__init__("TCS3448")
 
