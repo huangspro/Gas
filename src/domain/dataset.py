@@ -149,7 +149,7 @@ def test_hitran_gas_dataset() -> None:
     dataset.load()
 
     plot_multiple(
-        [dataset.get_gas(i) for i in dataset.gas_names],
+        [dataset.get_gas("CH4")],
         "/home/hhy/hhy-data/Python/Gas/data/visualize",
     )
 
