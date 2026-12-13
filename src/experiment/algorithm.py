@@ -7,10 +7,12 @@ class Algorithm(abc.ABC):
 
     def __init__(self, name: str) -> None:
         self.name: str = name
-        self.al_input: dict[float, float] = {}
+        # {sensor channel name: value}
+        self.al_input: dict[str, float] = {}
+        # {gas name: gas concentration}
         self.al_output: dict[str, float] = {}
 
-    def input(self, al_input: dict[float, float]) -> None:
+    def input(self, al_input: dict[str, float]) -> None:
         """设置算法输入数据。"""
         self.al_input = al_input
 

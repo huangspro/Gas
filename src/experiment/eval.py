@@ -74,7 +74,7 @@ class EvaluationMachine:
         light_path_distances: float = random.uniform(1, 10)
 
         # 初始化实验累计误差。
-        score: float = 0.0
+        loss: float = 0.0
 
         # 遍历不同气体数量对应的实验组合。
         for num_of_gas, gas_combination in gas_dict.items():
@@ -84,35 +84,23 @@ class EvaluationMachine:
                 gas_combination,
                 light_path_distances,
             )
-
-            # 执行光谱吸收模拟，计算吸收后的出射光谱。
             cell.forward()
-
-            # 将吸收池输出的光谱输入传感器。
-            self.sensor.real_input(cell.light_out)
-
-            # 执行传感器测量，获取各通道的输出信号。
-            self.sensor.output()
-
-            # 将传感器各通道的输出信号输入待评估算法。
-            self.algorithm.algorithm_input(list(self.sensor.sensor_output.values()))
-
-            # 执行算法推理，获取气体识别或预测结果。
-            self.algorithm.run()
+            self.sensor.input(cell.light_out)
+            self.algorithm.input(self.sensor.output())
 
             # 输出当前实验的气体数量、算法预测结果和真实气体组合。
             print(
                 f"algorithm {self.algorithm.name} output: "
-                f"{self.algorithm.al_output}\n"
-                f"real combination: {[gas.concentration for gas in gas_combination]}"
+                f"real combination: {self.algorithm.output()}"
             )
 
             # 累加当前实验的预测误差。
-            score += sum(
-                (self.algorithm.al_output[i] - gas_combination[i].concentration) ** 2
-                for i in range(len(gas_combination))
+            loss += sum(
+                [
+                    (self.algorithm.al_output[i.name] - i.concentration) ** 2
+                    for i in gas_combination
+                ]
             )
 
-        print(f"all test finished, the score of algorithm = {score}")
-
-        return score
+        print(f"all test finished, the lsos of algorithm = {loss}")
+        return loss

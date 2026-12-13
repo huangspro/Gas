@@ -29,7 +29,7 @@ class Sensor(abc.ABC):
         # 存储传感器各通道的输出结果
         self.sensor_output: dict[str, float] = {}
 
-    def real_input(self, real_light_in: Light) -> None:
+    def input(self, real_light_in: Light) -> None:
         """设置传感器接收到的实际光信号
 
         Args:
