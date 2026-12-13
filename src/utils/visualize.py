@@ -1,103 +1,163 @@
 import matplotlib.pyplot as plt
 
+from typing import Optional
+from matplotlib.figure import Figure
+from matplotlib.axes import Axes
 
-def plot_gas(gas, save_path):
+from domain.experiment_object import Gas, Light, GasAbsorptionCell
+
+
+def plot_gas(gas: Gas, save_path: str) -> None:
     """绘制气体的 epsilon 曲线。
 
     Example:
         plot_gas(gas, "gas.png")
     """
-    plt.figure()
-    plt.plot(gas.wavelengths, [gas.epsilon[w] for w in gas.wavelengths], label=gas.name)
+    figure: Figure = plt.figure()
 
-    plt.xlabel("Wavelength")
-    plt.ylabel("Epsilon")
-    plt.title("Gas Absorption Spectrum")
-    plt.legend()
-    plt.grid()
-    plt.tight_layout()
-    plt.savefig(save_path, dpi=300)
-    plt.close()
+    wavelengths: list[float] = gas.wavelengths
+    epsilon_values: list[float] = [
+        gas.epsilon[wavelength] for wavelength in wavelengths
+    ]
+
+    axes: Axes = figure.add_subplot(111)
+    axes.plot(wavelengths, epsilon_values, label=gas.name)
+
+    axes.set_xlabel("Wavelength")
+    axes.set_ylabel("Epsilon")
+    axes.set_title("Gas Absorption Spectrum")
+    axes.legend()
+    axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
 
 
-def plot_light(light, save_path, label="Light"):
+def plot_light(
+    light: Light,
+    save_path: str,
+    label: str = "Light",
+) -> None:
     """绘制光源的光强曲线。
 
     Example:
         plot_light(light, "light.png")
     """
-    plt.figure()
-    plt.plot(
-        light.wavelengths, [light.intensity[w] for w in light.wavelengths], label=label
-    )
+    figure: Figure = plt.figure()
 
-    plt.xlabel("Wavelength")
-    plt.ylabel("Intensity")
-    plt.title("Light Spectrum")
-    plt.legend()
-    plt.grid()
-    plt.tight_layout()
-    plt.savefig(save_path, dpi=300)
-    plt.close()
+    wavelengths: list[float] = light.wavelengths
+    intensity_values: list[float] = [
+        light.intensity[wavelength] for wavelength in wavelengths
+    ]
+
+    axes: Axes = figure.add_subplot(111)
+    axes.plot(wavelengths, intensity_values, label=label)
+
+    axes.set_xlabel("Wavelength")
+    axes.set_ylabel("Intensity")
+    axes.set_title("Light Spectrum")
+    axes.legend()
+    axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
 
 
-def plot_cell(cell, save_path):
+def plot_cell(cell: GasAbsorptionCell, save_path: str) -> None:
     """绘制吸收池的入射光和出射光。
 
     Example:
         cell.forward()
         plot_cell(cell, "cell.png")
     """
-    plt.figure()
+    figure: Figure = plt.figure()
+    axes: Axes = figure.add_subplot(111)
 
-    plt.plot(
-        cell.light_in.wavelengths,
-        [cell.light_in.intensity[w] for w in cell.light_in.wavelengths],
+    input_wavelengths: list[float] = cell.light_in.wavelengths
+    input_intensities: list[float] = [
+        cell.light_in.intensity[wavelength] for wavelength in input_wavelengths
+    ]
+
+    output_wavelengths: list[float] = cell.light_out.wavelengths
+    output_intensities: list[float] = [
+        cell.light_out.intensity[wavelength] for wavelength in output_wavelengths
+    ]
+
+    axes.plot(
+        input_wavelengths,
+        input_intensities,
         label="Input Light",
     )
 
-    plt.plot(
-        cell.light_out.wavelengths,
-        [cell.light_out.intensity[w] for w in cell.light_out.wavelengths],
+    axes.plot(
+        output_wavelengths,
+        output_intensities,
         label="Output Light",
     )
 
-    plt.xlabel("Wavelength")
-    plt.ylabel("Intensity")
-    plt.title("Gas Absorption")
-    plt.legend()
-    plt.grid()
-    plt.tight_layout()
-    plt.savefig(save_path, dpi=300)
-    plt.close()
+    axes.set_xlabel("Wavelength")
+    axes.set_ylabel("Intensity")
+    axes.set_title("Gas Absorption")
+    axes.legend()
+    axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
 
 
-def plot_multiple(objects, save_path, labels=None, kind="gas"):
+def plot_multiple(
+    objects: list[Gas] | list[Light],
+    save_path: str,
+    labels: Optional[list[str]] = None,
+    kind: str = "gas",
+) -> None:
     """绘制多个 Gas 或 Light。
 
     Example:
         plot_multiple(gas_list, "gases.png")
         plot_multiple(light_list, "lights.png", kind="light")
     """
-    plt.figure()
+    figure: Figure = plt.figure()
+    axes: Axes = figure.add_subplot(111)
 
-    for i, obj in enumerate(objects):
-        label = labels[i] if labels else obj.name if kind == "gas" else f"Light {i + 1}"
+    for index, obj in enumerate(objects):
+        label: str
+
+        if labels is not None:
+            label = labels[index]
+        elif kind == "gas":
+            label = obj.name if isinstance(obj, Gas) else f"Gas {index + 1}"
+        else:
+            label = f"Light {index + 1}"
+
+        wavelengths: list[float] = obj.wavelengths
+
+        values: list[float]
 
         if kind == "gas":
-            x = obj.wavelengths
-            y = [obj.epsilon[w] for w in x]
+            if not isinstance(obj, Gas):
+                raise TypeError("kind='gas' 时，objects 必须包含 Gas 对象")
+
+            values = [obj.epsilon[wavelength] for wavelength in wavelengths]
+        elif kind == "light":
+            if not isinstance(obj, Light):
+                raise TypeError("kind='light' 时，objects 必须包含 Light 对象")
+
+            values = [obj.intensity[wavelength] for wavelength in wavelengths]
         else:
-            x = obj.wavelengths
-            y = [obj.intensity[w] for w in x]
+            raise ValueError("kind 必须为 'gas' 或 'light'")
 
-        plt.plot(x, y, label=label)
+        axes.plot(wavelengths, values, label=label)
 
-    plt.xlabel("Wavelength")
-    plt.ylabel("Epsilon" if kind == "gas" else "Intensity")
-    plt.title("Gas Absorption Spectrum" if kind == "gas" else "Light Spectrum")
-    plt.legend()
-    plt.grid()
-    plt.tight_layout()
-    plt.savefig(save_path, dpi=300)
-    plt.close()
+    axes.set_xlabel("Wavelength")
+    axes.set_ylabel("Epsilon" if kind == "gas" else "Intensity")
+    axes.set_title("Gas Absorption Spectrum" if kind == "gas" else "Light Spectrum")
+    axes.legend()
+    axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
