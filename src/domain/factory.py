@@ -143,6 +143,7 @@ def create_random_gas_absorption_cell(
     )
 
 
+
 def create_random_tcs3448(
     min_wave_length: int = 390,
     max_wave_length: int = 870,
@@ -161,13 +162,28 @@ def create_random_tcs3448(
     Returns:
         TCS3448: 初始化完成的传感器对象。
     """
+    if step <= 0:
+        raise ValueError("step 必须大于 0")
+
+    if min_wave_length > max_wave_length:
+        raise ValueError("波长范围不合法")
+
+    if response_range[0] > response_range[1]:
+        raise ValueError("响应系数范围不合法")
+
     sensor = TCS3448()
 
+    # 加载 TCS3448 固定的通道配置
+    sensor.load_sensor_setting()
+
+    # 随机生成各波长对应的光谱响应系数
     count = int((max_wave_length - min_wave_length) / step)
 
     for index in range(count + 1):
         wave_length = min_wave_length + index * step
 
-        sensor.response_function[wave_length] = random.uniform(*response_range)
+        sensor.response_function[wave_length] = random.uniform(
+            *response_range
+        )
 
     return sensor
