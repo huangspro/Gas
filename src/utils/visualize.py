@@ -1,4 +1,3 @@
-
 import matplotlib.pyplot as plt
 
 from typing import Optional
@@ -6,7 +5,8 @@ from matplotlib.figure import Figure
 from matplotlib.axes import Axes
 
 from domain.experiment_object import Gas, Light, GasAbsorptionCell
-from domain.units import Units
+from utils.meta import Units
+from domain.sensor import Sensor
 
 
 def plot_gas(gas: Gas, save_path: str) -> None:
@@ -162,6 +162,48 @@ def plot_multiple(
     )
     axes.set_title("Gas Absorption Spectrum" if kind == "gas" else "Light Spectrum")
     axes.legend()
+    axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
+
+
+def plot_sensor(sensor: Sensor, save_path: str) -> None:
+    """绘制传感器各通道的光谱响应曲线。
+
+    Example:
+        sensor = TCS3448()
+        sensor.load_sensor_setting()
+        plot_sensor(sensor, "sensor.png")
+
+    Args:
+        sensor (Sensor): 传感器对象。
+        save_path (str): 图片保存路径。
+    """
+    figure: Figure = plt.figure()
+    axes: Axes = figure.add_subplot(111)
+
+    if not sensor.response_function:
+        raise ValueError("传感器响应函数为空，请先调用 load_sensor_setting()")
+
+    # 遍历各通道，绘制独立的响应曲线
+    for channel, response_function in sensor.response_function.items():
+        wavelengths: list[float] = list(response_function.keys())
+        response_values: list[float] = list(response_function.values())
+
+        axes.plot(
+            wavelengths,
+            response_values,
+            label=channel,
+        )
+
+    axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
+    axes.set_ylabel("Relative Spectral Response")
+    axes.set_title(f"{sensor._name} Spectral Response")
+
+    axes.set_ylim(0, 1.1)
+    axes.legend(title="Channels", ncol=2)
     axes.grid()
 
     figure.tight_layout()

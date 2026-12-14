@@ -1,7 +1,9 @@
-
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Iterator
+
+import hapi
+from matplotlib import pyplot as plt
 
 from domain.experiment_object import Gas
 from utils.meta import Hitran_GAS_ID, download_hitran
@@ -9,6 +11,7 @@ from utils.math import (
     calculate_absorption_spectrum,
     create_gas_from_spectrum,
 )
+from utils.visualize import plot_multiple, plot_gas
 
 
 class GasDataset(ABC):
@@ -35,10 +38,7 @@ class GasDataset(ABC):
         return len(self.data)
 
     def __contains__(self, gas_name: object) -> bool:
-        return (
-            isinstance(gas_name, str)
-            and gas_name.strip().upper() in self.data
-        )
+        return isinstance(gas_name, str) and gas_name.strip().upper() in self.data
 
     def __iter__(self) -> Iterator[Gas]:
         return iter(self.data.values())
@@ -61,9 +61,7 @@ class HitranGasDataset(GasDataset):
         super().__init__("HITRAN Gas Dataset")
 
         self.data_dir = Path(data_dir)
-        self.gas_names = [
-            gas.strip().upper() for gas in gas_names
-        ]
+        self.gas_names = [gas.strip().upper() for gas in gas_names]
 
         self.nu_min = nu_min
         self.nu_max = nu_max
@@ -77,26 +75,19 @@ class HitranGasDataset(GasDataset):
 
         for gas_name in self.gas_names:
             if gas_name not in Hitran_GAS_ID:
-                raise ValueError(
-                    f"Unsupported HITRAN gas: {gas_name}"
-                )
+                raise ValueError(f"Unsupported HITRAN gas: {gas_name}")
 
     def load(self) -> None:
         """下载 HITRAN 数据并计算吸收光谱。"""
 
         self.data.clear()
         self.tables.clear()
-        hapi.db_begin(self.data_dir)
+        hapi.db_begin(str(self.data_dir))
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         for gas_name in self.gas_names:
-
             table_name = download_hitran(
-                gas=gas_name,
-                iso_id=self.iso_id,
-                nu_min=self.nu_min,
-                nu_max=self.nu_max,
-                save_path=str(self.data_dir),
+                gas=gas_name, iso_id=self.iso_id, nu_min=self.nu_min, nu_max=self.nu_max
             )
 
             self.tables[gas_name] = table_name
@@ -118,3 +109,29 @@ class HitranGasDataset(GasDataset):
                 wavenumbers=nu,
                 absorption=absorption,
             )
+
+
+def main():
+    # 1. 初始化数据集
+    dataset = HitranGasDataset(
+        data_dir="/home/hhy/hhy-data/Python/Gas/data/hitran_gas_data",
+        gas_names=["CH4", "NO2", "CO", "CO2", "H2CO", "NO", "H2S", "C2H2"],
+        nu_min=500.0,
+        nu_max=4000.0,
+        iso_id=1,
+        temperature=296.0,
+        pressure=1.0,
+        step=0.01,
+    )
+
+    dataset.load()
+
+    for gas in dataset.gas_names:
+        plot_multiple(
+            [dataset.get_gas(gas)],
+            f"/home/hhy/hhy-data/Python/Gas/data/hitran_gas_data/{gas}",
+        )
+
+
+if __name__ == "__main__":
+    main()

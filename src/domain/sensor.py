@@ -59,9 +59,6 @@ class Sensor(abc.ABC):
         pass
 
 
-
-
-
 class TCS3448(Sensor):
     """TCS3448 光传感器模型"""
 
@@ -73,9 +70,7 @@ class TCS3448(Sensor):
         self.channel_ranges: dict[str, tuple[float, float]] = {}
 
         # 各通道独立的高斯响应参数
-        self.response_function: dict[
-            str, dict[float, float]
-        ] = {}
+        self.response_function: dict[str, dict[float, float]] = {}
 
         # 各通道独立积分时间，单位：秒
         self.channel_integral_times: dict[str, float] = {}
@@ -89,7 +84,6 @@ class TCS3448(Sensor):
         self.response_function = {}
 
         for channel, (min_wl, max_wl) in self.channel_ranges.items():
-
             # 高斯分布中心波长
             mu = (min_wl + max_wl) / 2
 
@@ -98,13 +92,8 @@ class TCS3448(Sensor):
 
             # 每个通道独立生成响应函数
             self.response_function[channel] = {
-                wavelength: math.exp(
-                    -((wavelength - mu) ** 2) / (2 * sigma ** 2)
-                )
-                for wavelength in range(
-                    math.ceil(min_wl),
-                    math.floor(max_wl) + 1
-                )
+                wavelength: math.exp(-((wavelength - mu) ** 2) / (2 * sigma**2))
+                for wavelength in range(math.ceil(min_wl), math.floor(max_wl) + 1)
             }
 
     def output(self) -> dict[str, float]:
@@ -113,24 +102,18 @@ class TCS3448(Sensor):
         self.sensor_output = {}
 
         for channel, response_function in self.response_function.items():
-
-            integral_time = self.channel_integral_times.get(
-                channel, 0.01
-            )
+            integral_time = self.channel_integral_times.get(channel, 0.01)
 
             output_value = 0.0
 
             # 遍历当前通道独立的光谱响应函数
             for wavelength, response in response_function.items():
-
                 intensity = self.sensor_input.get_intensity(wavelength)
 
                 output_value += response * intensity
 
             # 考虑积分时间和传感器增益
-            self.sensor_output[channel] = (
-                output_value * integral_time * self.gain
-            )
+            self.sensor_output[channel] = output_value * integral_time * self.gain
 
         return self.sensor_output
 
@@ -153,10 +136,22 @@ class TCS3448(Sensor):
         }
 
         # 初始化各通道独立积分时间，单位：秒
-        self.channel_integral_times = {
-            channel: 0.01
-            for channel in self.channel_ranges
-        }
+        self.channel_integral_times = {channel: 0.01 for channel in self.channel_ranges}
 
         # 生成各通道独立的高斯响应函数
         self.generate_response_function()
+
+
+if __name__ == "__main__":
+    from utils.visualize import plot_sensor
+
+    # 创建 TCS3448 传感器
+    sensor = TCS3448()
+
+    # 加载传感器配置，生成各通道响应函数
+    sensor.load_sensor_setting()
+
+    # 绘制传感器光谱响应曲线
+    plot_sensor(sensor, "../../data/visualize/tcs3448_response.png")
+
+    print("TCS3448 传感器响应曲线绘制完成！")

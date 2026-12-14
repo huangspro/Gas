@@ -2,7 +2,6 @@ import hapi
 
 
 class Units:
-
     LIGHT_INTENSITY_UNIT: str = "W/m²"
     GAS_CONCENTRATION_UNIT: str = "ppm"
     LIGHT_PATH_DISTANCE_UNIT: str = "m"
@@ -137,12 +136,7 @@ def get_hitran_gas_id(gas: str) -> int:
     )
 
 
-def download_hitran(
-    gas: str,
-    iso_id: int,
-    nu_min: float,
-    nu_max: float
-) -> str | None:
+def download_hitran(gas: str, iso_id: int, nu_min: float, nu_max: float) -> str | None:
 
     gas_id = get_hitran_gas_id(gas)
 

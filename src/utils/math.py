@@ -53,11 +53,6 @@ def least_squares(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
     return solution
 
 
-
-
-
-
-
 AVOGADRO = 6.02214076e23
 
 
@@ -147,4 +142,3 @@ def create_gas_from_spectrum(
         )
 
     return gas
-
