@@ -1,3 +1,4 @@
+
 import matplotlib.pyplot as plt
 
 from typing import Optional
@@ -5,6 +6,7 @@ from matplotlib.figure import Figure
 from matplotlib.axes import Axes
 
 from domain.experiment_object import Gas, Light, GasAbsorptionCell
+from domain.units import Units
 
 
 def plot_gas(gas: Gas, save_path: str) -> None:
@@ -23,8 +25,8 @@ def plot_gas(gas: Gas, save_path: str) -> None:
     axes: Axes = figure.add_subplot(111)
     axes.plot(wavelengths, epsilon_values, label=gas.name)
 
-    axes.set_xlabel("Wavelength")
-    axes.set_ylabel("Epsilon")
+    axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
+    axes.set_ylabel(f"Epsilon ({Units.ABSORPTION_UNIT})")
     axes.set_title("Gas Absorption Spectrum")
     axes.legend()
     axes.grid()
@@ -54,8 +56,8 @@ def plot_light(
     axes: Axes = figure.add_subplot(111)
     axes.plot(wavelengths, intensity_values, label=label)
 
-    axes.set_xlabel("Wavelength")
-    axes.set_ylabel("Intensity")
+    axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
+    axes.set_ylabel(f"Intensity ({Units.LIGHT_INTENSITY_UNIT})")
     axes.set_title("Light Spectrum")
     axes.legend()
     axes.grid()
@@ -97,8 +99,8 @@ def plot_cell(cell: GasAbsorptionCell, save_path: str) -> None:
         label="Output Light",
     )
 
-    axes.set_xlabel("Wavelength")
-    axes.set_ylabel("Intensity")
+    axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
+    axes.set_ylabel(f"Intensity ({Units.LIGHT_INTENSITY_UNIT})")
     axes.set_title("Gas Absorption")
     axes.legend()
     axes.grid()
@@ -152,8 +154,12 @@ def plot_multiple(
 
         axes.plot(wavelengths, values, label=label)
 
-    axes.set_xlabel("Wavelength")
-    axes.set_ylabel("Epsilon" if kind == "gas" else "Intensity")
+    axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
+    axes.set_ylabel(
+        f"Epsilon ({Units.ABSORPTION_UNIT})"
+        if kind == "gas"
+        else f"Intensity ({Units.LIGHT_INTENSITY_UNIT})"
+    )
     axes.set_title("Gas Absorption Spectrum" if kind == "gas" else "Light Spectrum")
     axes.legend()
     axes.grid()
