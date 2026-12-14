@@ -102,5 +102,5 @@ class EvaluationMachine:
                 ]
             )
 
-        print(f"all test finished, the lsos of algorithm = {loss}")
+        print(f"all test finished, the loss of algorithm = {loss}")
         return loss

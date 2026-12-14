@@ -7,6 +7,7 @@ class Units:
     LIGHT_PATH_DISTANCE_UNIT: str = "m"
     WAVE_NUMBER_UNIT: str = "cm⁻¹"
     ABSORPTION_UNIT: str = "1"
+    MOLAR_ABSORPTIVITY_UNIT: str = "L/(mol·cm)"
     AREA_UNIT: str = "m²"
     WAVE_LENGTH_UNIT: str = "nm"
 

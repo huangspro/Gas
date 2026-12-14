@@ -1,17 +1,10 @@
+import pickle
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Iterator
 
-import hapi
-from matplotlib import pyplot as plt
 
-from domain.experiment_object import Gas
-from utils.meta import Hitran_GAS_ID, download_hitran
-from utils.math import (
-    calculate_absorption_spectrum,
-    create_gas_from_spectrum,
-)
-from utils.visualize import plot_multiple, plot_gas
+from utils.meta import *
+from utils.math import *
 
 
 class GasDataset(ABC):
@@ -23,7 +16,17 @@ class GasDataset(ABC):
 
     @abstractmethod
     def load(self) -> None:
-        """加载数据集。"""
+        """加载原始数据集。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def save(self, save_dir: str | Path) -> None:
+        """将数据集中的每个 Gas 单独保存到本地。"""
+        raise NotImplementedError
+
+    @abstractmethod
+    def load_from_dir(self, load_dir: str | Path) -> None:
+        """从本地目录加载数据集。"""
         raise NotImplementedError
 
     def get_gas(self, gas_name: str) -> Gas:
@@ -36,12 +39,6 @@ class GasDataset(ABC):
 
     def __len__(self) -> int:
         return len(self.data)
-
-    def __contains__(self, gas_name: object) -> bool:
-        return isinstance(gas_name, str) and gas_name.strip().upper() in self.data
-
-    def __iter__(self) -> Iterator[Gas]:
-        return iter(self.data.values())
 
 
 class HitranGasDataset(GasDataset):
@@ -78,16 +75,21 @@ class HitranGasDataset(GasDataset):
                 raise ValueError(f"Unsupported HITRAN gas: {gas_name}")
 
     def load(self) -> None:
-        """下载 HITRAN 数据并计算吸收光谱。"""
+        """下载缺失的 HITRAN 数据并计算吸收光谱。"""
 
-        self.data.clear()
-        self.tables.clear()
-        hapi.db_begin(str(self.data_dir))
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        hapi.db_begin(str(self.data_dir))
 
         for gas_name in self.gas_names:
+            # 已经加载的气体直接跳过
+            if gas_name in self.data:
+                continue
+
             table_name = download_hitran(
-                gas=gas_name, iso_id=self.iso_id, nu_min=self.nu_min, nu_max=self.nu_max
+                gas=gas_name,
+                iso_id=self.iso_id,
+                nu_min=self.nu_min,
+                nu_max=self.nu_max,
             )
 
             self.tables[gas_name] = table_name
@@ -110,4 +112,53 @@ class HitranGasDataset(GasDataset):
                 absorption=absorption,
             )
 
+    def save(self, save_dir: str | Path) -> None:
+        """
+        将数据集中的每个 Gas 独立保存为 pickle 文件。
 
+        Args:
+            save_dir: 保存目录。
+        """
+
+        save_dir = Path(save_dir)
+        save_dir.mkdir(parents=True, exist_ok=True)
+
+        for gas_name, gas in self.data.items():
+            file_path = save_dir / f"{gas_name}.pkl"
+
+            with file_path.open("wb") as f:
+                pickle.dump(
+                    gas,
+                    f,
+                    protocol=pickle.HIGHEST_PROTOCOL,
+                )
+
+    def load_from_dir(self, load_dir: str | Path) -> None:
+        """
+        从本地目录加载 pickle 文件。
+
+        Args:
+            load_dir: 数据集保存目录。
+        """
+
+        load_dir = Path(load_dir)
+
+        if not load_dir.exists():
+            raise FileNotFoundError(f"Dataset directory does not exist: {load_dir}")
+
+        if not load_dir.is_dir():
+            raise NotADirectoryError(f"Expected a directory: {load_dir}")
+
+        self.data.clear()
+
+        for file_path in sorted(load_dir.glob("*.pkl")):
+            gas_name = file_path.stem.upper()
+
+            # 只加载当前数据集需要的气体
+            if gas_name not in self.gas_names:
+                continue
+
+            with file_path.open("rb") as f:
+                gas = pickle.load(f)
+
+            self.data[gas_name] = gas

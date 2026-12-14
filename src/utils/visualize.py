@@ -26,7 +26,7 @@ def plot_gas(gas: Gas, save_path: str) -> None:
     axes.plot(wavelengths, epsilon_values, label=gas.name)
 
     axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
-    axes.set_ylabel(f"Epsilon ({Units.ABSORPTION_UNIT})")
+    axes.set_ylabel(f"Epsilon ({Units.MOLAR_ABSORPTIVITY_UNIT})")
     axes.set_title("Gas Absorption Spectrum")
     axes.legend()
     axes.grid()

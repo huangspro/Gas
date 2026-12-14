@@ -140,4 +140,3 @@ class TCS3448(Sensor):
 
         # 生成各通道独立的高斯响应函数
         self.generate_response_function()
-
