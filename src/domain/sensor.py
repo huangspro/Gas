@@ -141,17 +141,3 @@ class TCS3448(Sensor):
         # 生成各通道独立的高斯响应函数
         self.generate_response_function()
 
-
-if __name__ == "__main__":
-    from utils.visualize import plot_sensor
-
-    # 创建 TCS3448 传感器
-    sensor = TCS3448()
-
-    # 加载传感器配置，生成各通道响应函数
-    sensor.load_sensor_setting()
-
-    # 绘制传感器光谱响应曲线
-    plot_sensor(sensor, "../../data/visualize/tcs3448_response.png")
-
-    print("TCS3448 传感器响应曲线绘制完成！")

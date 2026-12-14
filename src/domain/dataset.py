@@ -111,27 +111,3 @@ class HitranGasDataset(GasDataset):
             )
 
 
-def main():
-    # 1. 初始化数据集
-    dataset = HitranGasDataset(
-        data_dir="/home/hhy/hhy-data/Python/Gas/data/hitran_gas_data",
-        gas_names=["CH4", "NO2", "CO", "CO2", "H2CO", "NO", "H2S", "C2H2"],
-        nu_min=500.0,
-        nu_max=4000.0,
-        iso_id=1,
-        temperature=296.0,
-        pressure=1.0,
-        step=0.01,
-    )
-
-    dataset.load()
-
-    for gas in dataset.gas_names:
-        plot_multiple(
-            [dataset.get_gas(gas)],
-            f"/home/hhy/hhy-data/Python/Gas/data/hitran_gas_data/{gas}",
-        )
-
-
-if __name__ == "__main__":
-    main()
