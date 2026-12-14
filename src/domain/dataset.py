@@ -86,7 +86,7 @@ class HitranGasDataset(GasDataset):
 
         self.data.clear()
         self.tables.clear()
-
+        hapi.db_begin(self.data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         for gas_name in self.gas_names:
