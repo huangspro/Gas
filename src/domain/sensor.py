@@ -1,6 +1,7 @@
 import abc
 
 from domain.experiment_object import Light
+import math
 
 
 class Sensor(abc.ABC):
@@ -58,67 +59,85 @@ class Sensor(abc.ABC):
         pass
 
 
+
+
+
 class TCS3448(Sensor):
-    """TCS3448 光传感器模型
-
-    用于模拟 TCS3448 光传感器对不同波长光信号的响应，
-    根据各通道的波长响应范围和响应系数计算通道输出。
-
-    Attributes:
-        channel_ranges (dict[str, tuple[float, float]]):
-            各通道对应的波长响应范围，Key 为通道名称，
-            Value 为波长范围的最小值和最大值。
-        response_function (dict[float, float]):
-            波长与传感器响应系数的映射关系。
-        integral_time (float): 传感器积分时间。
-        gain (int): 传感器增益。
-    """
+    """TCS3448 光传感器模型"""
 
     def __init__(self) -> None:
         """初始化 TCS3448 传感器"""
         super().__init__("TCS3448")
 
-        # 存储不同波长对应的传感器响应系数
+        # 各通道波长响应范围
         self.channel_ranges: dict[str, tuple[float, float]] = {}
-        self.response_function: dict[float, float] = {}
-        self.integral_time: float = 0.01
+
+        # 各通道独立的高斯响应参数
+        self.response_function: dict[
+            str, dict[float, float]
+        ] = {}
+
+        # 各通道独立积分时间，单位：秒
+        self.channel_integral_times: dict[str, float] = {}
+
+        # 传感器增益
         self.gain: int = 50
 
-    def output(self) -> dict[str, float]:
-        """计算 TCS3448 各通道的输出值
+    def generate_response_function(self) -> None:
+        """根据各通道波长范围生成独立的高斯响应函数"""
 
-        根据各通道的波长响应范围，遍历传感器响应函数，
-        对范围内各波长的入射光强进行加权累加，
-        得到对应通道的输出结果。
+        self.response_function = {}
 
-        Returns:
-            dict[str, float]: 以通道名称为 Key 的输出结果。
-        """
-
-        # 初始化各通道输出值
-        self.sensor_output = {channel: 0.0 for channel in self.channel_ranges}
-
-        # 遍历所有通道
         for channel, (min_wl, max_wl) in self.channel_ranges.items():
-            # 遍历光谱响应函数中的所有波长
-            for wave_length, response in self.response_function.items():
-                # 判断波长是否处于当前通道的响应范围内
-                if min_wl <= wave_length <= max_wl:
-                    self.sensor_output[channel] += (
-                        response * self.sensor_input.get_intensity(wave_length)
-                    )
+
+            # 高斯分布中心波长
+            mu = (min_wl + max_wl) / 2
+
+            # 高斯分布标准差，响应范围覆盖约 ±3σ
+            sigma = (max_wl - min_wl) / 6
+
+            # 每个通道独立生成响应函数
+            self.response_function[channel] = {
+                wavelength: math.exp(
+                    -((wavelength - mu) ** 2) / (2 * sigma ** 2)
+                )
+                for wavelength in range(
+                    math.ceil(min_wl),
+                    math.floor(max_wl) + 1
+                )
+            }
+
+    def output(self) -> dict[str, float]:
+        """计算各通道输出值"""
+
+        self.sensor_output = {}
+
+        for channel, response_function in self.response_function.items():
+
+            integral_time = self.channel_integral_times.get(
+                channel, 0.01
+            )
+
+            output_value = 0.0
+
+            # 遍历当前通道独立的光谱响应函数
+            for wavelength, response in response_function.items():
+
+                intensity = self.sensor_input.get_intensity(wavelength)
+
+                output_value += response * intensity
+
+            # 考虑积分时间和传感器增益
+            self.sensor_output[channel] = (
+                output_value * integral_time * self.gain
+            )
 
         return self.sensor_output
 
     def load_sensor_setting(self) -> None:
-        """加载 TCS3448 传感器配置参数
+        """加载 TCS3448 传感器配置参数"""
 
-        初始化各通道的波长响应范围，定义传感器能够检测的
-        不同波段及其对应的通道名称。
-        """
-
-        # 各通道的波长响应范围，Key 为通道名称
-        self.channel_ranges: dict[str, tuple[float, float]] = {
+        self.channel_ranges = {
             "F1": (397, 417),
             "F2": (414, 434),
             "FZ": (440, 460),
@@ -132,3 +151,12 @@ class TCS3448(Sensor):
             "F8": (738, 758),
             "NIR": (845, 865),
         }
+
+        # 初始化各通道独立积分时间，单位：秒
+        self.channel_integral_times = {
+            channel: 0.01
+            for channel in self.channel_ranges
+        }
+
+        # 生成各通道独立的高斯响应函数
+        self.generate_response_function()
