@@ -141,12 +141,10 @@ def download_hitran(
     gas: str,
     iso_id: int,
     nu_min: float,
-    nu_max: float,
-    save_path: str = "./data",
+    nu_max: float
 ) -> str | None:
 
     gas_id = get_hitran_gas_id(gas)
-    hapi.db_begin(save_path)
 
     table_name = f"{gas.upper()}_iso{iso_id}_{nu_min}_{nu_max}"
 
