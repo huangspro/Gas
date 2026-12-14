@@ -69,6 +69,8 @@ class EvaluationMachine:
                 list(self.dataset.data.values()),
                 num_of_gas,
             )
+            for i in range(len(gas_dict[num_of_gas])):
+                gas_dict[num_of_gas][i].concentration = random.uniform(0.5, 1)
 
         # 随机设置光在气体吸收池中的传播距离，范围为 [1, 10]。
         light_path_distances: float = random.uniform(1, 10)
@@ -87,12 +89,7 @@ class EvaluationMachine:
             cell.forward()
             self.sensor.input(cell.light_out)
             self.algorithm.input(self.sensor.output())
-
-            # 输出当前实验的气体数量、算法预测结果和真实气体组合。
-            print(
-                f"algorithm {self.algorithm.name} output: "
-                f"real combination: {self.algorithm.output()}"
-            )
+            self.algorithm.output()
 
             # 累加当前实验的预测误差。
             loss += sum(
@@ -100,6 +97,12 @@ class EvaluationMachine:
                     (self.algorithm.al_output[i.name] - i.concentration) ** 2
                     for i in gas_combination
                 ]
+            )
+
+            # 输出当前实验的气体数量、算法预测结果和真实气体组合。
+            print(
+                f"algorithm {self.algorithm.name} output: {self.algorithm.al_output}\n"
+                f"real combination: {[(i.name, i.concentration) for i in gas_combination]}"
             )
 
         print(f"all test finished, the loss of algorithm = {loss}")
