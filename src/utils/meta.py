@@ -2,8 +2,6 @@ import hapi
 
 
 class Units:
-    def __init__(self):
-        pass
 
     LIGHT_INTENSITY_UNIT: str = "W/m²"
     GAS_CONCENTRATION_UNIT: str = "ppm"
@@ -48,6 +46,69 @@ Hitran_GAS_ID: dict[str, int] = {
     "SF6": 30,
     "H2S": 31,
     "HCOOH": 32,
+    "HO2": 33,
+    "O": 34,
+    "ClONO2": 35,
+    "NO+": 36,
+    "HOBr": 37,
+    "C2H4": 38,
+    "CH3OH": 39,
+    "CH3Br": 40,
+    "CH3CN": 41,
+    "CF4": 42,
+    "C4H2": 43,
+    "HC3N": 44,
+    "H2": 45,
+    "CS": 46,
+    "SO3": 47,
+    "C2N2": 48,
+    "COCl2": 49,
+    "SO": 50,
+    "CH3F": 51,
+    "GeH4": 52,
+    "CS2": 53,
+    "CH3I": 54,
+    "NF3": 55,
+    "C3H4": 56,
+    "CH2NH": 57,
+    "CH3": 58,
+    "CSO": 59,
+    "180": 60,
+    "C3H8": 61,
+    "C2HD": 62,
+    "CH3D": 63,
+    "H2CS": 64,
+    "HCO": 65,
+    "SO2F2": 66,
+    "CH3Cl": 24,
+    "HOCOOH": 67,
+    "C3H6": 68,
+    "CH3CHO": 69,
+    "CH3COOH": 70,
+    "C4H": 71,
+    "CH3SH": 72,
+    "C2H5OH": 73,
+    "C2H5CN": 74,
+    "C2H3CN": 75,
+    "C2H5CHO": 76,
+    "C2H5COOH": 77,
+    "C3H7CN": 78,
+    "C3H6O": 79,
+    "C4H10": 80,
+    "C5H8": 81,
+    "C6H6": 82,
+    "CH3COCH3": 83,
+    "C2H5CHO": 76,
+    "C3H8O": 84,
+    "C2H4O": 85,
+    "C4H4": 86,
+    "C4H6": 87,
+    "C4H8": 88,
+    "C5H6": 89,
+    "C5H10": 90,
+    "C5H12": 91,
+    "C6H5OH": 92,
+    "H2O": 1,
 }
 
 
@@ -82,22 +143,28 @@ def download_hitran(
     nu_min: float,
     nu_max: float,
     save_path: str = "./data",
-) -> str:
+) -> str | None:
 
     gas_id = get_hitran_gas_id(gas)
     hapi.db_begin(save_path)
+
     table_name = f"{gas.upper()}_iso{iso_id}_{nu_min}_{nu_max}"
+
     # 检查本地数据表是否已经存在
     if table_name in hapi.tableList():
         return table_name
 
-    # 不存在则下载
-    hapi.fetch(
-        table_name,
-        gas_id,
-        iso_id,
-        nu_min,
-        nu_max,
-    )
+    # 下载数据
+    try:
+        hapi.fetch(
+            table_name,
+            gas_id,
+            iso_id,
+            nu_min,
+            nu_max,
+        )
+        return table_name
 
-    return table_name
+    except Exception as e:
+        print(f"下载失败: {table_name}, 原因: {e}")
+        return None
