@@ -1,11 +1,15 @@
 import copy
 import random
+from pathlib import Path
 
 from domain.dataset import GasDataset
-from domain.experiment_object import *
+from domain.experiment_object import Gas, Light, GasAbsorptionCell
 from domain.sensor import Sensor
 from experiment.algorithm import Algorithm
 from utils.visualize import plot_gas_combination, plot_multiple
+
+
+VISUALIZE_DIR = Path(__file__).resolve().parents[2] / "data" / "visualize"
 
 
 class EvaluationMachine:
@@ -100,7 +104,7 @@ class EvaluationMachine:
             gas_dict[num_of_gas] = gas_combination
 
         # 随机设置光在气体吸收池中的传播距离。
-        light_path_distances: float = random.uniform(1.0, 10.0)
+        light_path_distance: float = random.uniform(1.0, 10.0)
 
         # 初始化实验累计误差。
         loss: float = 0.0
@@ -111,7 +115,7 @@ class EvaluationMachine:
             cell: GasAbsorptionCell = GasAbsorptionCell(
                 self.light_in,
                 gas_combination,
-                light_path_distances,
+                light_path_distance,
             )
 
             # 模拟光谱吸收过程。
@@ -121,8 +125,8 @@ class EvaluationMachine:
             self.sensor.input(cell.light_out)
             plot_multiple(
                 [self.light_in, cell.light_out],
-                f"/home/hhy/hhy-data/Python/Gas/data/visualize/cell_output_{num_of_gas}_gases.png",
-                labels=["orifinal", "cell"],
+                str(VISUALIZE_DIR / f"cell_output_{num_of_gas}_gases.png"),
+                labels=["original", "cell"],
                 kind="light",
             )
             # 将传感器输出输入待评估算法。
@@ -131,27 +135,28 @@ class EvaluationMachine:
             # 执行算法推理。
             self.algorithm.output()
 
+            # 对齐真实气体与预测结果。
+            actual = {gas.name: gas.concentration for gas in gas_combination}
+            predicted = {
+                gas.name: self.algorithm.al_output.get(gas.name, 0.0)
+                for gas in gas_combination
+            }
+
             # 累加当前实验中所有气体的预测误差。
             # 包括实际存在的气体和浓度为 0 的气体。
             loss += sum(
-                (self.algorithm.al_output[gas.name] - gas.concentration) ** 2
+                (predicted[gas.name] - gas.concentration) ** 2
                 for gas in gas_combination
             )
 
             # 输出当前实验的气体数量、算法预测结果和真实气体组合。
             plot_gas_combination(
-                [
-                    {gas.name: gas.concentration for gas in gas_combination},
-                    self.algorithm.al_output,
-                ],
+                [actual, predicted],
                 labels=[
                     "Actual",
                     self.algorithm.name,
                 ],
-                save_path=(
-                    f"/home/hhy/hhy-data/Python/Gas/data/"
-                    f"visualize/gas_comparison_{num_of_gas}_gases.png"
-                ),
+                save_path=str(VISUALIZE_DIR / f"gas_comparison_{num_of_gas}_gases.png"),
             )
 
         print(f"all test finished, the loss of algorithm = {loss}")
