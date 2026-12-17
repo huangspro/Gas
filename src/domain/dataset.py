@@ -2,7 +2,6 @@ import pickle
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-
 from utils.meta import *
 from utils.math import *
 
@@ -111,6 +110,7 @@ class HitranGasDataset(GasDataset):
                 wavenumbers=nu,
                 absorption=absorption,
             )
+            print(self.data[gas_name])
 
     def save(self, save_dir: str | Path) -> None:
         """
@@ -124,7 +124,10 @@ class HitranGasDataset(GasDataset):
         save_dir.mkdir(parents=True, exist_ok=True)
 
         for gas_name, gas in self.data.items():
-            file_path = save_dir / f"{gas_name}.pkl"
+            file_path = (
+                save_dir
+                / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
+            )
 
             with file_path.open("wb") as f:
                 pickle.dump(
@@ -137,28 +140,70 @@ class HitranGasDataset(GasDataset):
         """
         从本地目录加载 pickle 文件。
 
+        如果目录或某种气体的数据不存在，则自动调用 load()
+        下载并计算缺失的数据，然后保存到本地。
+
         Args:
             load_dir: 数据集保存目录。
         """
 
         load_dir = Path(load_dir)
-
-        if not load_dir.exists():
-            raise FileNotFoundError(f"Dataset directory does not exist: {load_dir}")
+        load_dir.mkdir(parents=True, exist_ok=True)
 
         if not load_dir.is_dir():
             raise NotADirectoryError(f"Expected a directory: {load_dir}")
 
         self.data.clear()
 
-        for file_path in sorted(load_dir.glob("*.pkl")):
-            gas_name = file_path.stem.upper()
+        missing_gases = []
 
-            # 只加载当前数据集需要的气体
-            if gas_name not in self.gas_names:
+        # 检查本地数据
+        for gas_name in self.gas_names:
+            file_path = (
+                load_dir
+                / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
+            )
+
+            if not file_path.exists():
+                missing_gases.append(gas_name)
                 continue
 
             with file_path.open("rb") as f:
-                gas = pickle.load(f)
+                self.data[gas_name] = pickle.load(f)
 
-            self.data[gas_name] = gas
+        # 下载并保存缺失的气体
+        if missing_gases:
+            original_gas_names = self.gas_names
+            original_data_dir = self.data_dir
+
+            try:
+                # 仅处理缺失的气体
+                self.gas_names = missing_gases
+
+                # HAPI 数据库使用当前加载目录
+                self.data_dir = load_dir
+
+                # 下载并计算吸收光谱
+                self.load()
+
+                # 保存新下载的气体
+                for gas_name in missing_gases:
+                    if gas_name not in self.data:
+                        continue
+
+                    file_path = (
+                        load_dir
+                        / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
+                    )
+
+                    with file_path.open("wb") as f:
+                        pickle.dump(
+                            self.data[gas_name],
+                            f,
+                            protocol=pickle.HIGHEST_PROTOCOL,
+                        )
+
+            finally:
+                # 恢复原始配置
+                self.gas_names = original_gas_names
+                self.data_dir = original_data_dir

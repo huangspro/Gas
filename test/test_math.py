@@ -16,12 +16,11 @@ def test_least_squares():
 
 def test_get_response_matrix():
     tcs3448 = TCS3448()
-    fake_light_in = create_random_light(100, 900, 1, (0.5, 0.9))
+    fake_light_in = create_random_light(300, 900, 1, (0, 0.9))
     tcs3448.input(fake_light_in)
     tcs3448.output()
-    print(tcs3448.sensor_output)
     predict_light_out = calculate_real_light(
-        tcs3448, tcs3448.sensor_output, 100, 900, 1, 0.5, 0.9
+        tcs3448, tcs3448.sensor_output, 300, 900, 1, 0, 0.9
     )
     plot_multiple(
         [fake_light_in, predict_light_out],

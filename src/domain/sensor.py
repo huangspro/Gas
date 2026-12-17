@@ -80,21 +80,24 @@ class TCS3448(Sensor):
         self.load_sensor_setting()
 
     def generate_response_function(self) -> None:
-        """根据各通道波长范围生成独立的高斯响应函数"""
+        """根据各通道波长范围生成覆盖完整光谱范围的独立高斯响应函数"""
 
         self.response_function = {}
+
+        # 完整光谱波长范围
+        wavelength_range = range(380, 1001)
 
         for channel, (min_wl, max_wl) in self.channel_ranges.items():
             # 高斯分布中心波长
             mu = (min_wl + max_wl) / 2
 
-            # 高斯分布标准差，响应范围覆盖约 ±3σ
+            # 高斯分布标准差
             sigma = (max_wl - min_wl) / 6
 
-            # 每个通道独立生成响应函数
+            # 在完整光谱范围内生成高斯响应
             self.response_function[channel] = {
                 wavelength: math.exp(-((wavelength - mu) ** 2) / (2 * sigma**2))
-                for wavelength in range(math.ceil(min_wl), math.floor(max_wl) + 1)
+                for wavelength in wavelength_range
             }
 
     def output(self) -> dict[str, float]:
