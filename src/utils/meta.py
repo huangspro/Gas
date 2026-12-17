@@ -1,4 +1,12 @@
+import math
+
 import hapi
+
+# 自然对数与常用对数之间的换算关系。
+LN10: float = math.log(10.0)
+
+# 在 1 atm、296 K 下，1 ppm 对应的物质的量浓度 (mol/L)。
+PPM_TO_MOL_PER_LITER: float = 1e-6 / (0.082057366 * 296.0)
 
 
 class Units:
@@ -73,14 +81,12 @@ Hitran_GAS_ID: dict[str, int] = {
     "CH2NH": 57,
     "CH3": 58,
     "CSO": 59,
-    "180": 60,
     "C3H8": 61,
     "C2HD": 62,
     "CH3D": 63,
     "H2CS": 64,
     "HCO": 65,
     "SO2F2": 66,
-    "CH3Cl": 24,
     "HOCOOH": 67,
     "C3H6": 68,
     "CH3CHO": 69,
@@ -98,7 +104,6 @@ Hitran_GAS_ID: dict[str, int] = {
     "C5H8": 81,
     "C6H6": 82,
     "CH3COCH3": 83,
-    "C2H5CHO": 76,
     "C3H8O": 84,
     "C2H4O": 85,
     "C4H4": 86,
@@ -108,7 +113,6 @@ Hitran_GAS_ID: dict[str, int] = {
     "C5H10": 90,
     "C5H12": 91,
     "C6H5OH": 92,
-    "H2O": 1,
 }
 
 
