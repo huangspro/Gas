@@ -31,7 +31,13 @@ def get_response_matrix(
 
 
 def calculate_real_light(
-    sensor: Sensor, sensor_output: dict[str, float], min: int, max: int, step: float
+    sensor: Sensor,
+    sensor_output: dict[str, float],
+    min: int,
+    max: int,
+    step: float,
+    lower_bound: float = 1000000,
+    upper_bound: float = 0,
 ) -> Light:
     """
     根据传感器输出，通过最小二乘法反演真实光谱分布。
@@ -77,7 +83,7 @@ def calculate_real_light(
     )
 
     # 使用自定义最小二乘函数求解
-    real_intensities = least_squares(A, b)
+    real_intensities = least_squares(A, b, lower_bound, upper_bound)
 
     # 创建 Light 对象
     real_light = Light(min_wave_length=int(min), max_wave_length=int(max), step=step)

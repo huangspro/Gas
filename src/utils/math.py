@@ -11,22 +11,33 @@ import numpy as np
 from scipy.optimize import nnls
 
 
-def least_squares(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
-    """使用非负最小二乘法求解线性方程组。
+import numpy as np
+from scipy.optimize import lsq_linear
+
+
+def least_squares(
+    X: np.ndarray,
+    Y: np.ndarray,
+    lower_bound: float | np.ndarray = 0.0,
+    upper_bound: float | np.ndarray = np.inf,
+) -> np.ndarray:
+    """使用带边界约束的最小二乘法求解线性方程组。
 
     求解以下优化问题：
         min ||X @ solution - Y||_2^2
-        s.t. solution >= 0
+        s.t. lower_bound <= solution <= upper_bound
 
     Args:
         X: 系数矩阵，形状为 (m, n)。
         Y: 观测值矩阵，形状为 (m,) 或 (m, k)。
+        lower_bound: 解的下界，默认为 0。
+        upper_bound: 解的上界，默认为正无穷。
 
     Returns:
-        np.ndarray: 非负最小二乘解，形状为 (n,) 或 (n, k)。
+        np.ndarray: 最小二乘解，形状为 (n,) 或 (n, k)。
 
     Raises:
-        ValueError: 当 X 和 Y 的维度不匹配或输入维度不合法时。
+        ValueError: 输入维度不合法或上下界不合法。
     """
     X = np.asarray(X, dtype=float)
     Y = np.asarray(Y, dtype=float)
@@ -43,14 +54,23 @@ def least_squares(X: np.ndarray, Y: np.ndarray) -> np.ndarray:
     if X.shape[0] == 0 or X.shape[1] == 0:
         raise ValueError("X 不能为空")
 
+    lower_bound = np.broadcast_to(np.asarray(lower_bound, dtype=float), (X.shape[1],))
+
+    upper_bound = np.broadcast_to(np.asarray(upper_bound, dtype=float), (X.shape[1],))
+
+    if np.any(lower_bound > upper_bound):
+        raise ValueError("下界不能大于上界")
+
     if Y.ndim == 1:
-        solution, _ = nnls(X, Y)
+        result = lsq_linear(X, Y, bounds=(lower_bound, upper_bound))
+        solution = result.x
+
     else:
-        # 对 Y 的每一列分别求解非负最小二乘问题
         solutions = []
+
         for i in range(Y.shape[1]):
-            solution, _ = nnls(X, Y[:, i])
-            solutions.append(solution)
+            result = lsq_linear(X, Y[:, i], bounds=(lower_bound, upper_bound))
+            solutions.append(result.x)
 
         solution = np.column_stack(solutions)
 
