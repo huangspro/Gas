@@ -1,14 +1,8 @@
-import random
-
-from domain.dataset import GasDataset
-from domain.experiment_object import Gas, Light, GasAbsorptionCell
-from domain.sensor import TCS3448
-from experiment.algorithm import Algorithm
-
-
-import random
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+
+from domain.experiment_object import Light
+from experiment.algorithm import Algorithm
 
 
 def create_random_light(
@@ -25,7 +19,7 @@ def create_random_light(
         step=step,
     )
 
-    count = int((max_wave_length - min_wave_length) / step)
+    count = int((max_wave_length - min_wave_length) / step + 1e-9)
 
     # 生成原始随机光谱
     intensities = np.random.uniform(
@@ -81,5 +75,5 @@ class FakeAlgorithm(Algorithm):
         return self.al_output
 
 
-def create_fake_algorithm():
+def create_fake_algorithm() -> FakeAlgorithm:
     return FakeAlgorithm()
