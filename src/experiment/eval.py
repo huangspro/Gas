@@ -1,9 +1,11 @@
+import copy
 import random
 
 from domain.dataset import GasDataset
 from domain.experiment_object import *
 from domain.sensor import Sensor
 from experiment.algorithm import Algorithm
+from utils.visualize import plot_gas_combination
 
 
 class EvaluationMachine:
@@ -49,31 +51,56 @@ class EvaluationMachine:
     def eval(self) -> float:
         """执行光谱吸收实验并评估算法性能。
 
-        首先随机生成不同气体数量对应的气体组合，然后构建气体
-        吸收池模拟光谱吸收过程。通过传感器采集出射光谱，
-        将传感器输出输入待评估算法，并计算预测结果与真实气体
-        组合之间的误差。
+        首先随机生成不同气体数量对应的气体组合。
+        每个组合均包含数据集中的全部气体，其中被选中的气体
+        浓度随机设置为 [0.5, 1.0]，未被选中的气体浓度设置为 0。
+
+        然后构建气体吸收池模拟光谱吸收过程，通过传感器采集
+        出射光谱，将传感器输出输入待评估算法，并计算预测结果
+        与真实气体组合之间的均方误差之和。
 
         Returns:
             float: 实验累计误差。
         """
 
-        # 随机生成不同气体数量对应的气体组合。
-        # 字典的 key 为气体数量，value 为对应的随机气体组合。
+        # 获取数据集中的全部气体。
+        all_gases: list[Gas] = list(self.dataset.data.values())
+
+        # 存储不同气体数量对应的实验组合。
         gas_dict: dict[int, list[Gas]] = {}
 
-        # 遍历不同的气体数量，生成对应的随机组合。
-        for num_of_gas in range(1, len(self.dataset) + 1):
-            # 从数据集中无放回地随机抽取指定数量的气体。
-            gas_dict[num_of_gas] = random.sample(
-                list(self.dataset.data.values()),
+        # 遍历不同的气体数量。
+        for num_of_gas in range(1, len(all_gases) + 1):
+            # 无放回随机抽取指定数量的气体。
+            selected_gases = random.sample(
+                all_gases,
                 num_of_gas,
             )
-            for i in range(len(gas_dict[num_of_gas])):
-                gas_dict[num_of_gas][i].concentration = random.uniform(0.5, 1)
 
-        # 随机设置光在气体吸收池中的传播距离，范围为 [1, 10]。
-        light_path_distances: float = random.uniform(1, 10)
+            # 记录被选中气体的名称。
+            selected_names = {gas.name for gas in selected_gases}
+
+            # 构建完整气体组合。
+            gas_combination: list[Gas] = []
+
+            for gas in all_gases:
+                # 深拷贝气体对象，避免修改原始数据集。
+                gas_copy: Gas = copy.deepcopy(gas)
+
+                # 被选中的气体设置随机浓度。
+                if gas_copy.name in selected_names:
+                    gas_copy.concentration = random.uniform(0.5, 1.0)
+
+                # 未被选中的气体浓度设置为 0。
+                else:
+                    gas_copy.concentration = 0.0
+
+                gas_combination.append(gas_copy)
+
+            gas_dict[num_of_gas] = gas_combination
+
+        # 随机设置光在气体吸收池中的传播距离。
+        light_path_distances: float = random.uniform(1.0, 10.0)
 
         # 初始化实验累计误差。
         loss: float = 0.0
@@ -86,24 +113,42 @@ class EvaluationMachine:
                 gas_combination,
                 light_path_distances,
             )
+
+            # 模拟光谱吸收过程。
             cell.forward()
+
+            # 传感器采集出射光谱。
             self.sensor.input(cell.light_out)
+
+            # 将传感器输出输入待评估算法。
             self.algorithm.input(self.sensor.output())
+
+            # 执行算法推理。
             self.algorithm.output()
 
-            # 累加当前实验的预测误差。
+            # 累加当前实验中所有气体的预测误差。
+            # 包括实际存在的气体和浓度为 0 的气体。
             loss += sum(
-                [
-                    (self.algorithm.al_output[i.name] - i.concentration) ** 2
-                    for i in gas_combination
-                ]
+                (self.algorithm.al_output[gas.name] - gas.concentration) ** 2
+                for gas in gas_combination
             )
 
             # 输出当前实验的气体数量、算法预测结果和真实气体组合。
-            print(
-                f"algorithm {self.algorithm.name} output: {self.algorithm.al_output}\n"
-                f"real combination: {[(i.name, i.concentration) for i in gas_combination]}"
+            plot_gas_combination(
+                [
+                    {gas.name: gas.concentration for gas in gas_combination},
+                    self.algorithm.al_output,
+                ],
+                labels=[
+                    "Actual",
+                    self.algorithm.name,
+                ],
+                save_path=(
+                    f"/home/hhy/hhy-data/Python/Gas/data/"
+                    f"visualize/gas_comparison_{num_of_gas}_gases.png"
+                ),
             )
 
         print(f"all test finished, the loss of algorithm = {loss}")
+
         return loss

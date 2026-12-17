@@ -52,7 +52,7 @@ class HitranGasDataset(GasDataset):
         iso_id: int = 1,
         temperature: float = 296.0,
         pressure: float = 1.0,
-        step: float = 0.01,
+        step: float = 0.2,
     ) -> None:
         super().__init__("HITRAN Gas Dataset")
 
@@ -110,7 +110,6 @@ class HitranGasDataset(GasDataset):
                 wavenumbers=nu,
                 absorption=absorption,
             )
-            print(self.data[gas_name])
 
     def save(self, save_dir: str | Path) -> None:
         """

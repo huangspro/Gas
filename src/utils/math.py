@@ -159,7 +159,6 @@ def create_gas_from_spectrum(
             continue
 
         wavelength = 1e7 / float(nu)
-
         gas.set_epsilon(
             wave_length=wavelength,
             epsilon=float(epsilon),

@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 
 from typing import Optional
+
+import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.axes import Axes
 
@@ -205,6 +207,62 @@ def plot_sensor(sensor: Sensor, save_path: str) -> None:
     axes.set_ylim(0, 1.1)
     axes.legend(title="Channels", ncol=2)
     axes.grid()
+
+    figure.tight_layout()
+    figure.savefig(save_path, dpi=300)
+    plt.close(figure)
+
+
+def plot_gas_combination(
+    results: list[dict[str, float]],
+    save_path: str,
+    labels: Optional[list[str]] = None,
+) -> None:
+    """绘制多个气体组合的浓度对比图。"""
+
+    if not results:
+        raise ValueError("气体组合不能为空")
+
+    gases = list(results[0])
+
+    if any(set(result) != set(gases) for result in results):
+        raise ValueError("所有气体组合必须包含相同的气体")
+
+    if labels is None:
+        labels = [f"Combination {i + 1}" for i in range(len(results))]
+
+    if len(labels) != len(results):
+        raise ValueError("labels 数量必须与 results 一致")
+
+    values = np.array(
+        [[result[gas] for gas in gases] for result in results], dtype=float
+    )
+
+    if not np.all(np.isfinite(values)):
+        raise ValueError("浓度数据包含无效值")
+
+    figure, axes = plt.subplots(figsize=(12, 6))
+
+    x = np.arange(len(gases))
+    width = 0.8 / len(results)
+
+    for i, (label, concentrations) in enumerate(zip(labels, values)):
+        axes.bar(
+            x + i * width,
+            concentrations,
+            width,
+            label=label,
+        )
+
+    axes.set_xticks(x + width * (len(results) - 1) / 2)
+    axes.set_xticklabels(gases)
+
+    axes.set_xlabel("Gas")
+    axes.set_ylabel("Concentration")
+    axes.set_title("Gas Concentration Comparison")
+
+    axes.legend(title="Combinations")
+    axes.grid(axis="y", alpha=0.3)
 
     figure.tight_layout()
     figure.savefig(save_path, dpi=300)
