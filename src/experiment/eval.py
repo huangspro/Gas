@@ -106,6 +106,13 @@ class EvaluationMachine:
         # 随机设置光在气体吸收池中的传播距离。
         light_path_distance: float = random.uniform(1.0, 10.0)
 
+        # 将光程同步给支持该设置的算法。
+        set_optical_path_length = getattr(
+            self.algorithm, "set_optical_path_length", None
+        )
+        if set_optical_path_length is not None:
+            set_optical_path_length(light_path_distance)
+
         # 初始化实验累计误差。
         loss: float = 0.0
 
