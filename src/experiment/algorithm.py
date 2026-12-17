@@ -46,16 +46,16 @@ class CAlgorithm(Algorithm):
                 f"算法执行失败，退出码：{result.returncode}，错误信息：{result.stderr}"
             )
 
-        try:
-            values = [float(i) for i in result.stdout.split()]
-        except ValueError as e:
-            raise ValueError(f"算法输出包含无法解析的数据：{result.stdout}") from e
+        tokens = result.stdout.split()
 
-        if len(values) % 2 != 0:
+        if len(tokens) % 2 != 0:
             raise ValueError("算法输出格式错误，应为成对的气体名称和浓度。")
 
-        self.al_output = {
-            str(values[i]): values[i + 1] for i in range(0, len(values), 2)
-        }
+        try:
+            self.al_output = {
+                tokens[i]: float(tokens[i + 1]) for i in range(0, len(tokens), 2)
+            }
+        except ValueError as e:
+            raise ValueError(f"算法输出包含无法解析的数据：{result.stdout}") from e
 
         return self.al_output
