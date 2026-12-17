@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 
 from typing import Optional
@@ -9,6 +11,15 @@ from matplotlib.axes import Axes
 from domain.experiment_object import Gas, Light, GasAbsorptionCell
 from utils.meta import Units
 from domain.sensor import Sensor
+
+
+def _save_figure(figure: Figure, save_path: str) -> None:
+    """保存并关闭图像。"""
+    path = Path(save_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.tight_layout()
+    figure.savefig(path, dpi=300)
+    plt.close(figure)
 
 
 def plot_gas(gas: Gas, save_path: str) -> None:
@@ -33,9 +44,7 @@ def plot_gas(gas: Gas, save_path: str) -> None:
     axes.legend()
     axes.grid()
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
 
 
 def plot_light(
@@ -64,9 +73,7 @@ def plot_light(
     axes.legend()
     axes.grid()
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
 
 
 def plot_cell(cell: GasAbsorptionCell, save_path: str) -> None:
@@ -107,9 +114,7 @@ def plot_cell(cell: GasAbsorptionCell, save_path: str) -> None:
     axes.legend()
     axes.grid()
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
 
 
 def plot_multiple(
@@ -124,6 +129,9 @@ def plot_multiple(
         plot_multiple(gas_list, "gases.png")
         plot_multiple(light_list, "lights.png", kind="light")
     """
+    if labels is not None and len(labels) != len(objects):
+        raise ValueError("labels 数量必须与 objects 一致")
+
     figure: Figure = plt.figure()
     axes: Axes = figure.add_subplot(111)
 
@@ -158,7 +166,7 @@ def plot_multiple(
 
     axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
     axes.set_ylabel(
-        f"Epsilon ({Units.ABSORPTION_UNIT})"
+        f"Epsilon ({Units.MOLAR_ABSORPTIVITY_UNIT})"
         if kind == "gas"
         else f"Intensity ({Units.LIGHT_INTENSITY_UNIT})"
     )
@@ -166,9 +174,7 @@ def plot_multiple(
     axes.legend()
     axes.grid()
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
 
 
 def plot_sensor(sensor: Sensor, save_path: str) -> None:
@@ -202,15 +208,13 @@ def plot_sensor(sensor: Sensor, save_path: str) -> None:
 
     axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
     axes.set_ylabel("Relative Spectral Response")
-    axes.set_title(f"{sensor._name} Spectral Response")
+    axes.set_title(f"{sensor.name} Spectral Response")
 
     axes.set_ylim(0, 1.1)
     axes.legend(title="Channels", ncol=2)
     axes.grid()
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
 
 
 def plot_gas_combination(
@@ -258,12 +262,10 @@ def plot_gas_combination(
     axes.set_xticklabels(gases)
 
     axes.set_xlabel("Gas")
-    axes.set_ylabel("Concentration")
+    axes.set_ylabel("Concentration (ppm)")
     axes.set_title("Gas Concentration Comparison")
 
     axes.legend(title="Combinations")
     axes.grid(axis="y", alpha=0.3)
 
-    figure.tight_layout()
-    figure.savefig(save_path, dpi=300)
-    plt.close(figure)
+    _save_figure(figure, save_path)
