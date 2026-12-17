@@ -2,8 +2,11 @@ import pickle
 from abc import ABC, abstractmethod
 from pathlib import Path
 
-from utils.meta import *
-from utils.math import *
+import hapi
+
+from domain.experiment_object import Gas
+from utils.math import calculate_absorption_spectrum, create_gas_from_spectrum
+from utils.meta import Hitran_GAS_ID, download_hitran
 
 
 class GasDataset(ABC):
@@ -56,6 +59,15 @@ class HitranGasDataset(GasDataset):
     ) -> None:
         super().__init__("HITRAN Gas Dataset")
 
+        if nu_min >= nu_max:
+            raise ValueError("nu_min 必须小于 nu_max")
+
+        if step <= 0:
+            raise ValueError("step 必须大于 0")
+
+        if temperature <= 0 or pressure <= 0:
+            raise ValueError("温度和压力必须大于 0")
+
         self.data_dir = Path(data_dir)
         self.gas_names = [gas.strip().upper() for gas in gas_names]
 
@@ -72,6 +84,10 @@ class HitranGasDataset(GasDataset):
         for gas_name in self.gas_names:
             if gas_name not in Hitran_GAS_ID:
                 raise ValueError(f"Unsupported HITRAN gas: {gas_name}")
+
+    def _file_path(self, directory: Path, gas_name: str) -> Path:
+        """生成气体缓存文件路径。"""
+        return directory / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
 
     def load(self) -> None:
         """下载缺失的 HITRAN 数据并计算吸收光谱。"""
@@ -91,6 +107,9 @@ class HitranGasDataset(GasDataset):
                 nu_max=self.nu_max,
             )
 
+            if table_name is None:
+                raise RuntimeError(f"下载 HITRAN 数据失败: {gas_name}")
+
             self.tables[gas_name] = table_name
 
             nu, absorption = calculate_absorption_spectrum(
@@ -103,7 +122,7 @@ class HitranGasDataset(GasDataset):
             )
 
             if len(nu) == 0:
-                continue
+                raise ValueError(f"未获得有效吸收光谱: {gas_name}")
 
             self.data[gas_name] = create_gas_from_spectrum(
                 gas_name=gas_name,
@@ -123,10 +142,7 @@ class HitranGasDataset(GasDataset):
         save_dir.mkdir(parents=True, exist_ok=True)
 
         for gas_name, gas in self.data.items():
-            file_path = (
-                save_dir
-                / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
-            )
+            file_path = self._file_path(save_dir, gas_name)
 
             with file_path.open("wb") as f:
                 pickle.dump(
@@ -147,10 +163,11 @@ class HitranGasDataset(GasDataset):
         """
 
         load_dir = Path(load_dir)
-        load_dir.mkdir(parents=True, exist_ok=True)
 
-        if not load_dir.is_dir():
+        if load_dir.exists() and not load_dir.is_dir():
             raise NotADirectoryError(f"Expected a directory: {load_dir}")
+
+        load_dir.mkdir(parents=True, exist_ok=True)
 
         self.data.clear()
 
@@ -158,17 +175,17 @@ class HitranGasDataset(GasDataset):
 
         # 检查本地数据
         for gas_name in self.gas_names:
-            file_path = (
-                load_dir
-                / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
-            )
+            file_path = self._file_path(load_dir, gas_name)
 
             if not file_path.exists():
                 missing_gases.append(gas_name)
                 continue
 
-            with file_path.open("rb") as f:
-                self.data[gas_name] = pickle.load(f)
+            try:
+                with file_path.open("rb") as f:
+                    self.data[gas_name] = pickle.load(f)
+            except (EOFError, pickle.UnpicklingError, OSError):
+                missing_gases.append(gas_name)
 
         # 下载并保存缺失的气体
         if missing_gases:
@@ -190,10 +207,7 @@ class HitranGasDataset(GasDataset):
                     if gas_name not in self.data:
                         continue
 
-                    file_path = (
-                        load_dir
-                        / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
-                    )
+                    file_path = self._file_path(load_dir, gas_name)
 
                     with file_path.open("wb") as f:
                         pickle.dump(
@@ -206,3 +220,4 @@ class HitranGasDataset(GasDataset):
                 # 恢复原始配置
                 self.gas_names = original_gas_names
                 self.data_dir = original_data_dir
+                hapi.db_begin(str(self.data_dir))
