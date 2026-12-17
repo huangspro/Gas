@@ -1,7 +1,7 @@
 import math
 
 from domain.experiment_object import GasAbsorptionCell, Light, Gas
-from utils.meta import LN10, PPM_TO_MOL_PER_LITER
+from utils.meta import LN10
 
 
 def test_light():
@@ -81,7 +81,7 @@ def test_cell():
     cell.forward()
 
     # 理论吸收系数：0.1 * 0.5 + 0.2 * 0.2 = 0.09
-    total_absorption = (0.1 * 0.5 + 0.2 * 0.2) * PPM_TO_MOL_PER_LITER * 2.0 * 100.0
+    total_absorption = (0.1 * 0.5 + 0.2 * 0.2) * 2.0 * 100.0
     expected = 10.0 * math.exp(-LN10 * total_absorption)
 
     # 验证出射光强
