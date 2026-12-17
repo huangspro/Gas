@@ -1,7 +1,7 @@
 import math
 from bisect import bisect_left
 
-from utils.meta import LN10, PPM_TO_MOL_PER_LITER
+from utils.meta import LN10
 
 
 class Gas:
@@ -9,7 +9,7 @@ class Gas:
 
     Attributes:
         name (str): 气体名称。
-        concentration (float): 气体浓度，单位为 ppm。
+        concentration (float): 气体浓度，单位为 mol/L。
         epsilon (dict[float, float]): 波长与摩尔吸光系数的映射关系。
         wavelengths (list[float]): 按升序排列的波长列表。
     """
@@ -19,7 +19,7 @@ class Gas:
 
         Args:
             name: 气体名称。
-            concentration: 气体浓度，单位为 ppm。
+            concentration: 气体浓度，单位为 mol/L。
         """
         self.name: str = name
         self.concentration: float = concentration
@@ -292,13 +292,8 @@ class GasAbsorptionCell:
 
                 total_absorption += epsilon * gas.concentration
 
-            # 将 ppm 转换为 mol/L，并将光程从 m 转换为 cm。
-            concentration_absorption = (
-                total_absorption
-                * PPM_TO_MOL_PER_LITER
-                * self.light_path_distance
-                * 100.0
-            )
+            # 将光程从 m 转换为 cm。
+            concentration_absorption = total_absorption * self.light_path_distance * 100.0
 
             # 根据 Beer-Lambert 定律计算当前波长的透射光强。
             out: float = self.light_in.get_intensity(wave_length) * math.exp(
