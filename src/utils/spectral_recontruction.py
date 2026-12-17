@@ -22,8 +22,23 @@ def get_response_matrix(
 
     response_matrix = []
 
-    for channel, response_function in sensor.response_function.items():
-        row = [response_function.get(wavelength, 0.0) for wavelength in wavelengths]
+    for response_function in sensor.response_function.values():
+        response_wavelengths = np.array(list(response_function.keys()), dtype=float)
+        response_values = np.array(list(response_function.values()), dtype=float)
+
+        row = [
+            float(
+                np.interp(
+                    wavelength,
+                    response_wavelengths,
+                    response_values,
+                    left=0.0,
+                    right=0.0,
+                )
+            )
+            * step
+            for wavelength in wavelengths
+        ]
 
         response_matrix.append(row)
 
@@ -36,8 +51,8 @@ def calculate_real_light(
     min: int,
     max: int,
     step: float,
-    lower_bound: float = 1000000,
-    upper_bound: float = 0,
+    lower_bound: float = 0,
+    upper_bound: float = 1000000,
 ) -> Light:
     """
     根据传感器输出，通过最小二乘法反演真实光谱分布。
@@ -48,6 +63,8 @@ def calculate_real_light(
         min: 最小波长。
         max: 最大波长。
         step: 波长采样间隔。
+        lower_bound: 光强下界。
+        upper_bound: 光强上界。
 
     Returns:
         Light: 反演得到的真实光谱。
