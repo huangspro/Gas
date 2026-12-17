@@ -53,14 +53,16 @@ def least_squares(
         raise ValueError("下界不能大于上界")
 
     if Y.ndim == 1:
-        result = lsq_linear(X, Y, bounds=(lower_bound, upper_bound))
+        result = lsq_linear(X, Y, bounds=(lower_bound, upper_bound), tol=1e-12)
         solution = result.x
 
     else:
         solutions = []
 
         for i in range(Y.shape[1]):
-            result = lsq_linear(X, Y[:, i], bounds=(lower_bound, upper_bound))
+            result = lsq_linear(
+                X, Y[:, i], bounds=(lower_bound, upper_bound), tol=1e-12
+            )
             solutions.append(result.x)
 
         solution = np.column_stack(solutions)
