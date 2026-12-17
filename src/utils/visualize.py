@@ -135,6 +135,8 @@ def plot_multiple(
     figure: Figure = plt.figure()
     axes: Axes = figure.add_subplot(111)
 
+    linestyles = ["-", "--", ":", "-."]
+
     for index, obj in enumerate(objects):
         label: str
 
@@ -162,7 +164,12 @@ def plot_multiple(
         else:
             raise ValueError("kind 必须为 'gas' 或 'light'")
 
-        axes.plot(wavelengths, values, label=label)
+        axes.plot(
+            wavelengths,
+            values,
+            label=label,
+            linestyle=linestyles[index % len(linestyles)],
+        )
 
     axes.set_xlabel(f"Wavelength ({Units.WAVE_LENGTH_UNIT})")
     axes.set_ylabel(
@@ -262,7 +269,7 @@ def plot_gas_combination(
     axes.set_xticklabels(gases)
 
     axes.set_xlabel("Gas")
-    axes.set_ylabel("Concentration (ppm)")
+    axes.set_ylabel(f"Concentration ({Units.GAS_CONCENTRATION_UNIT})")
     axes.set_title("Gas Concentration Comparison")
 
     axes.legend(title="Combinations")
