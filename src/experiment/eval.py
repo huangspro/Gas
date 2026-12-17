@@ -5,7 +5,7 @@ from domain.dataset import GasDataset
 from domain.experiment_object import *
 from domain.sensor import Sensor
 from experiment.algorithm import Algorithm
-from utils.visualize import plot_gas_combination
+from utils.visualize import plot_gas_combination, plot_multiple
 
 
 class EvaluationMachine:
@@ -119,7 +119,12 @@ class EvaluationMachine:
 
             # 传感器采集出射光谱。
             self.sensor.input(cell.light_out)
-
+            plot_multiple(
+                [self.light_in, cell.light_out],
+                f"/home/hhy/hhy-data/Python/Gas/data/visualize/cell_output_{num_of_gas}_gases.png",
+                labels=["orifinal", "cell"],
+                kind="light",
+            )
             # 将传感器输出输入待评估算法。
             self.algorithm.input(self.sensor.output())
 
