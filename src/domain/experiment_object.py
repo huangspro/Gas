@@ -1,13 +1,15 @@
 import math
 from bisect import bisect_left
 
+from utils.meta import LN10, PPM_TO_MOL_PER_LITER
+
 
 class Gas:
     """表示一种气体及其光谱吸收特性。
 
     Attributes:
         name (str): 气体名称。
-        concentration (float): 气体浓度。
+        concentration (float): 气体浓度，单位为 ppm。
         epsilon (dict[float, float]): 波长与摩尔吸光系数的映射关系。
         wavelengths (list[float]): 按升序排列的波长列表。
     """
@@ -17,7 +19,7 @@ class Gas:
 
         Args:
             name: 气体名称。
-            concentration: 气体浓度。
+            concentration: 气体浓度，单位为 ppm。
         """
         self.name: str = name
         self.concentration: float = concentration
@@ -141,7 +143,9 @@ class Light:
         self.intensity.clear()
         self.wavelengths.clear()
 
-        count: int = int((self.max_wave_length - self.min_wave_length) / self.step)
+        count: int = int(
+            (self.max_wave_length - self.min_wave_length) / self.step + 1e-9
+        )
 
         for index in range(count + 1):
             wave_length: float = self.min_wave_length + index * self.step
@@ -177,16 +181,16 @@ class Light:
         首先通过二分查找定位目标波长。
         如果目标波长不存在，则使用相邻的两个波长进行线性插值。
 
-        如果目标波长超出已有数据范围，或者无法进行插值，则返回 -1。
+        如果目标波长超出已有数据范围，或者无法进行插值，则返回 0。
 
         Args:
             wave_length: 需要查询的目标波长。
 
         Returns:
-            float: 对应波长的光强，无法获取时返回 -1。
+            float: 对应波长的光强，无法获取时返回 0。
         """
         if not self.wavelengths:
-            return -1
+            return 0.0
 
         # 二分查找目标波长的位置。
         index: int = bisect_left(self.wavelengths, wave_length)
@@ -197,7 +201,7 @@ class Light:
 
         # 超出已有波长范围，不进行外推。
         if index == 0 or index == len(self.wavelengths):
-            return -1
+            return 0.0
 
         # 获取相邻的两个波长。
         x1: float = self.wavelengths[index - 1]
@@ -219,7 +223,7 @@ class GasAbsorptionCell:
     Attributes:
         light_in (Light): 入射光对象。
         gas_list (list[Gas]): 吸收池中的气体列表。
-        light_path_distance (float): 光在气体中的传播距离。
+        light_path_distance (float): 光在气体中的传播距离，单位为 m。
         light_out (Light): 经过气体吸收后的出射光对象。
     """
 
@@ -234,8 +238,14 @@ class GasAbsorptionCell:
         Args:
             light_in (Light): 入射光对象。
             gas_list (list[Gas]): 参与光吸收的气体列表。
-            light_path_distance (float): 光在气体中的传播距离。
+            light_path_distance (float): 光在气体中的传播距离，单位为 m。
+
+        Raises:
+            ValueError: 光程小于 0。
         """
+        if light_path_distance < 0:
+            raise ValueError("light_path_distance 不能小于 0")
+
         self.light_in: Light = light_in
         self.gas_list: list[Gas] = gas_list
         self.light_path_distance: float = light_path_distance
@@ -252,14 +262,14 @@ class GasAbsorptionCell:
 
         使用 Beer-Lambert 定律计算各波长的透射光强：
 
-            I(λ) = I0(λ) * exp(-L * Σ(εi(λ) * Ci))
+            I(λ) = I0(λ) * 10^(-L_cm * Σ(εi(λ) * Ci,mol/L))
 
         其中：
             I(λ): 波长 λ 对应的透射光强。
             I0(λ): 波长 λ 对应的入射光强。
-            L: 光在气体中的传播距离。
-            εi(λ): 第 i 种气体对波长 λ 的吸收系数。
-            Ci: 第 i 种气体的浓度。
+            L_cm: 光在气体中的传播距离，单位为 cm。
+            εi(λ): 第 i 种气体对波长 λ 的摩尔吸光系数。
+            Ci,mol/L: 第 i 种气体的浓度，单位为 mol/L。
 
         所有气体的吸收作用通过指数项累积，
         最后统一计算透射光强，而不是分别计算后累加。
@@ -267,18 +277,32 @@ class GasAbsorptionCell:
         Returns:
             None: 计算结果保存在 self.light_out 中。
         """
+        self.light_out.intensity.clear()
+        self.light_out.wavelengths.clear()
+
         # 遍历入射光的所有波长。
-        for wave_length in range(
-            self.light_in.min_wave_length, self.light_in.max_wave_length + 1
-        ):
+        for wave_length in self.light_in.wavelengths:
             # 累加所有气体在当前波长下的吸收贡献。
             total_absorption: float = 0.0
             for gas in self.gas_list:
-                total_absorption += gas.get_epsilon(wave_length) * gas.concentration
+                epsilon = gas.get_epsilon(wave_length)
+
+                if epsilon < 0:
+                    continue
+
+                total_absorption += epsilon * gas.concentration
+
+            # 将 ppm 转换为 mol/L，并将光程从 m 转换为 cm。
+            concentration_absorption = (
+                total_absorption
+                * PPM_TO_MOL_PER_LITER
+                * self.light_path_distance
+                * 100.0
+            )
 
             # 根据 Beer-Lambert 定律计算当前波长的透射光强。
-            out: float = self.light_in.get_intensity(wave_length) * math.e ** (
-                -self.light_path_distance * total_absorption
+            out: float = self.light_in.get_intensity(wave_length) * math.exp(
+                -LN10 * concentration_absorption
             )
 
             # 设置出射光对应波长的光强。
