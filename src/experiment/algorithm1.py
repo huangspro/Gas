@@ -182,9 +182,7 @@ class GasConcentrationAlgorithm(Algorithm):
             exponent = LN10 * path_cm * (e @ concentrations)
             # 用于求导的吸收光强权重。
             weighted = w * np.exp(-exponent)
-            jacobian[i, :] = (
-                LN10 * path_cm * (weighted @ e) / np.sum(weighted)
-            )
+            jacobian[i, :] = LN10 * path_cm * (weighted @ e) / np.sum(weighted)
 
         return jacobian
 
