@@ -1,3 +1,5 @@
+"""EvaluationMachine 工作流程的测试。"""
+
 from pathlib import Path
 
 from domain.dataset import HitranGasDataset
@@ -13,10 +15,17 @@ VISUALIZE_DIR = BASE_DIR / "data" / "visualize"
 
 
 def test_evaluation():
+    """测试评估机器的完整运行流程。
+
+    Example:
+        test_evaluation()
+    """
+    # 创建默认随机光源和假算法
     fake_light_in = create_random_light()
     tcs3448 = TCS3448()
     fake_algorithm = create_fake_algorithm()
     gas_names = ["NO", "CO2", "CO", "CH4", "H2S"]
+    # 加载 HITRAN 气体吸收数据
     real_dataset = HitranGasDataset(
         str(HITRAN_DIR),
         gas_names,
@@ -34,6 +43,7 @@ def test_evaluation():
         fake_light_in,
         str(VISUALIZE_DIR / "fake_light_in.png"),
     )
+    # 构造评估机器并计算损失
     eval_machine = EvaluationMachine(
         fake_algorithm, real_dataset, tcs3448, fake_light_in
     )

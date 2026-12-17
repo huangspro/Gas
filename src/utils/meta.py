@@ -1,3 +1,5 @@
+"""物理单位、常量和 HITRAN 气体辅助函数。"""
+
 import math
 
 import hapi
@@ -7,6 +9,8 @@ LN10: float = math.log(10.0)
 
 
 class Units:
+    """项目中统一使用的标准单位字符串。"""
+
     LIGHT_INTENSITY_UNIT: str = "W/m²"
     GAS_CONCENTRATION_UNIT: str = "mol/L"
     LIGHT_PATH_DISTANCE_UNIT: str = "m"
@@ -114,21 +118,20 @@ Hitran_GAS_ID: dict[str, int] = {
 
 
 def get_hitran_gas_id(gas: str) -> int:
-    """
-    根据气体分子名称获取 HITRAN GAS_ID。
+    """根据气体分子名称获取 HITRAN GAS_ID。
 
-    Parameters
-    ----------
-    gas : str
-        分子名称，例如 H2O、CO2、CH4。
+    Args:
+        gas: 分子名称，例如 H2O、CO2、CH4。
 
-    Returns
-    -------
-    int
+    Returns:
         HITRAN 分子编号。
+
+    Example:
+        gas_id = get_hitran_gas_id("CO2")
     """
     gas: str = gas.strip().upper()
 
+    # 遍历字典进行不区分大小写的匹配
     for name, gas_id in Hitran_GAS_ID.items():
         if name.upper() == gas:
             return gas_id
@@ -139,9 +142,23 @@ def get_hitran_gas_id(gas: str) -> int:
 
 
 def download_hitran(gas: str, iso_id: int, nu_min: float, nu_max: float) -> str | None:
+    """下载指定气体同位素在波数区间内的 HITRAN 数据表。
 
+    Args:
+        gas: 气体分子名称。
+        iso_id: 同位素编号。
+        nu_min: 最小波数（cm⁻¹）。
+        nu_max: 最大波数（cm⁻¹）。
+
+    Returns:
+        本地数据表名，下载失败时返回 None。
+
+    Example:
+        table_name = download_hitran("CO2", 1, 10000, 27000)
+    """
     gas_id = get_hitran_gas_id(gas)
 
+    # 统一的 HAPI 数据表命名
     table_name = f"{gas.upper()}_iso{iso_id}_{nu_min}_{nu_max}"
 
     # 检查本地数据表是否已经存在

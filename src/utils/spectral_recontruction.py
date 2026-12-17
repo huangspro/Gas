@@ -1,3 +1,5 @@
+"""根据传感器通道输出进行光谱重建。"""
+
 import math
 
 import numpy as np
@@ -10,22 +12,38 @@ from utils.math import least_squares
 def get_response_matrix(
     sensor: Sensor, min: float, max: float, step: float
 ) -> list[list[float]]:
+    """构造传感器各通道在波长网格上的响应矩阵。
 
+    Args:
+        sensor: 传感器对象。
+        min: 最小波长（nm）。
+        max: 最大波长（nm）。
+        step: 波长采样间隔（nm）。
+
+    Returns:
+        每行对应一个通道、每列对应一个波长的响应矩阵。
+
+    Example:
+        matrix = get_response_matrix(TCS3448(), 400, 800, 1)
+    """
     if step <= 0:
         raise ValueError("step 必须大于 0")
 
     if max < min:
         raise ValueError("max 必须大于或等于 min")
 
+    # 计算采样点数量，加 1e-9 避免浮点误差导致少取一个点
     count = math.floor((max - min) / step + 1e-9)
     wavelengths = [min + i * step for i in range(count + 1)]
 
     response_matrix = []
 
+    # 每个通道的响应函数生成响应矩阵中的一行
     for response_function in sensor.response_function.values():
         response_wavelengths = np.array(list(response_function.keys()), dtype=float)
         response_values = np.array(list(response_function.values()), dtype=float)
 
+        # 对响应函数插值，范围外取 0，并乘以步长完成离散积分
         row = [
             float(
                 np.interp(
@@ -83,7 +101,7 @@ def calculate_real_light(
         if channel not in sensor_output:
             raise ValueError(f"缺少通道输出: {channel}")
 
-    # 获取传感器增益
+    # 获取传感器增益并检查合法性
     gain = sensor.gain
 
     if gain <= 0:

@@ -1,3 +1,5 @@
+"""用于绘制气体、光源、吸收池、传感器和结果的辅助函数。"""
+
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -14,8 +16,14 @@ from domain.sensor import Sensor
 
 
 def _save_figure(figure: Figure, save_path: str) -> None:
-    """保存并关闭图像。"""
+    """保存并关闭图像。
+
+    Args:
+        figure: Matplotlib 图像对象。
+        save_path: 图像保存路径。
+    """
     path = Path(save_path)
+    # 自动创建不存在的父目录
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.tight_layout()
     figure.savefig(path, dpi=300)
@@ -24,6 +32,10 @@ def _save_figure(figure: Figure, save_path: str) -> None:
 
 def plot_gas(gas: Gas, save_path: str) -> None:
     """绘制气体的 epsilon 曲线。
+
+    Args:
+        gas: 气体对象。
+        save_path: 图片保存路径。
 
     Example:
         plot_gas(gas, "gas.png")
@@ -54,6 +66,11 @@ def plot_light(
 ) -> None:
     """绘制光源的光强曲线。
 
+    Args:
+        light: 光源对象。
+        save_path: 图片保存路径。
+        label: 图例标签。
+
     Example:
         plot_light(light, "light.png")
     """
@@ -78,6 +95,10 @@ def plot_light(
 
 def plot_cell(cell: GasAbsorptionCell, save_path: str) -> None:
     """绘制吸收池的入射光和出射光。
+
+    Args:
+        cell: 吸收池对象。
+        save_path: 图片保存路径。
 
     Example:
         cell.forward()
@@ -125,6 +146,12 @@ def plot_multiple(
 ) -> None:
     """绘制多个 Gas 或 Light。
 
+    Args:
+        objects: Gas 或 Light 对象列表。
+        save_path: 图片保存路径。
+        labels: 可选的曲线标签列表。
+        kind: 绘制类型，"gas" 或 "light"。
+
     Example:
         plot_multiple(gas_list, "gases.png")
         plot_multiple(light_list, "lights.png", kind="light")
@@ -135,6 +162,7 @@ def plot_multiple(
     figure: Figure = plt.figure()
     axes: Axes = figure.add_subplot(111)
 
+    # 使用不同线型区分多条曲线
     linestyles = ["-", "--", ":", "-."]
 
     for index, obj in enumerate(objects):
@@ -187,14 +215,14 @@ def plot_multiple(
 def plot_sensor(sensor: Sensor, save_path: str) -> None:
     """绘制传感器各通道的光谱响应曲线。
 
+    Args:
+        sensor: 传感器对象。
+        save_path: 图片保存路径。
+
     Example:
         sensor = TCS3448()
         sensor.load_sensor_setting()
         plot_sensor(sensor, "sensor.png")
-
-    Args:
-        sensor (Sensor): 传感器对象。
-        save_path (str): 图片保存路径。
     """
     figure: Figure = plt.figure()
     axes: Axes = figure.add_subplot(111)
@@ -229,13 +257,22 @@ def plot_gas_combination(
     save_path: str,
     labels: Optional[list[str]] = None,
 ) -> None:
-    """绘制多个气体组合的浓度对比图。"""
+    """绘制多个气体组合的浓度对比图。
 
+    Args:
+        results: 每组气体组合的浓度字典列表。
+        save_path: 图片保存路径。
+        labels: 可选的组合标签列表。
+
+    Example:
+        plot_gas_combination([{"CO2": 0.1}, {"CO2": 0.2}], "gas.png")
+    """
     if not results:
         raise ValueError("气体组合不能为空")
 
     gases = list(results[0])
 
+    # 所有组合必须包含相同的气体种类
     if any(set(result) != set(gases) for result in results):
         raise ValueError("所有气体组合必须包含相同的气体")
 
@@ -254,6 +291,7 @@ def plot_gas_combination(
 
     figure, axes = plt.subplots(figsize=(12, 6))
 
+    # 将多组柱状图并排排列
     x = np.arange(len(gases))
     width = 0.8 / len(results)
 
@@ -265,6 +303,7 @@ def plot_gas_combination(
             label=label,
         )
 
+    # 将横轴刻度居中到每组柱状图的中间位置
     axes.set_xticks(x + width * (len(results) - 1) / 2)
     axes.set_xticklabels(gases)
 

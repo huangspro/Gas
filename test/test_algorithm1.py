@@ -1,3 +1,5 @@
+"""GasConcentrationAlgorithm 评估流程的测试。"""
+
 from pathlib import Path
 
 from domain.dataset import HitranGasDataset
@@ -12,9 +14,15 @@ HITRAN_DIR = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
 
 
 def test_algorithm1():
-    """测试 GasConcentrationAlgorithm 的评估流程。"""
+    """测试 GasConcentrationAlgorithm 的评估流程。
+
+    Example:
+        test_algorithm1()
+    """
+    # 生成 400-1000 nm 的随机入射光
     fake_light_in = create_random_light(400, 1000, 1, (0.5, 0.9))
     gas_names = ["CO2", "NO", "CO", "CH4", "H2S"]
+    # 加载 HITRAN 气体吸收数据
     real_dataset = HitranGasDataset(
         str(HITRAN_DIR),
         gas_names,
@@ -33,6 +41,7 @@ def test_algorithm1():
         0,
         1,
     )
+    # 构造评估机器并计算损失
     eval_machine = EvaluationMachine(
         algorithm,
         real_dataset,

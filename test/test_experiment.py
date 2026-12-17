@@ -1,3 +1,5 @@
+"""Light、Gas 和 GasAbsorptionCell 的测试。"""
+
 import math
 
 from domain.experiment_object import GasAbsorptionCell, Light, Gas
@@ -80,7 +82,7 @@ def test_cell():
     # 执行计算
     cell.forward()
 
-    # 理论吸收系数：0.1 * 0.5 + 0.2 * 0.2 = 0.09
+    # 理论总吸收：epsilon * 浓度 * 光程(cm)，光程 2 m 转 200 cm
     total_absorption = (0.1 * 0.5 + 0.2 * 0.2) * 2.0 * 100.0
     expected = 10.0 * math.exp(-LN10 * total_absorption)
 

@@ -1,108 +1,119 @@
+"""传感器抽象以及 TCS3448 光谱传感器模型。"""
+
 import abc
+import math
 
 from domain.experiment_object import Light
-import math
 
 
 class Sensor(abc.ABC):
-    """传感器抽象基类
+    """光谱传感器的抽象基类。
 
-    定义传感器的基本属性和接口，所有具体传感器类都应继承该类，
-    并实现 output() 和 load_sensor_setting() 方法。
+    子类必须实现 output() 和 load_sensor_setting()。
 
     Attributes:
-        name (str): 传感器名称。
-        sensor_input (Light): 传感器接收到的实际光信号。
-        sensor_output (dict[str, float]): 传感器各通道的输出结果。
+        name: 传感器显示名称。
+        sensor_input: 传感器接收到的光信号。
+        sensor_output: 所有传感器通道的输出值。
     """
 
     def __init__(self, name: str) -> None:
-        """初始化传感器
+        """初始化传感器。
 
         Args:
-            name (str): 传感器名称。
+            name: 传感器显示名称。
         """
         self.name: str = name
 
-        # 传感器接收到的实际光信号
+        # 默认输入信号，可通过 input() 替换。
         self.sensor_input: Light = Light(10, 100, 1)
 
-        # 存储传感器各通道的输出结果
+        # 保存所有通道最新的输出值。
         self.sensor_output: dict[str, float] = {}
 
     def input(self, real_light_in: Light) -> None:
-        """设置传感器接收到的实际光信号
+        """设置传感器实际接收到的光信号。
 
         Args:
-            real_light_in (Light): 输入到传感器的实际光信号。
+            real_light_in: 输入光信号。
         """
         self.sensor_input = real_light_in
 
     @abc.abstractmethod
     def output(self) -> dict[str, float]:
-        """计算并返回传感器的输出结果
-
-        该方法为抽象方法，需要由具体传感器子类实现。
+        """计算并返回传感器各通道输出。
 
         Returns:
-            dict[str, float]: 传感器各通道的输出数据。
+            通道名称到输出值的映射。
         """
         pass
 
     @abc.abstractmethod
     def load_sensor_setting(self) -> None:
-        """加载传感器配置参数
-
-        该方法为抽象方法，需要由具体传感器子类实现，
-        用于初始化传感器的通道范围及响应参数。
-        """
+        """加载传感器配置参数。"""
         pass
 
 
 class TCS3448(Sensor):
-    """TCS3448 光传感器模型"""
+    """TCS3448 多通道光谱传感器模型。
+
+    Attributes:
+        channel_ranges: 各通道的波长范围，单位为 nm。
+        response_function: 各通道的高斯光谱响应。
+        channel_integral_times: 各通道积分时间，单位为秒。
+        gain: 传感器增益值。
+    """
 
     def __init__(self) -> None:
-        """初始化 TCS3448 传感器"""
+        """初始化 TCS3448 传感器并加载通道设置。"""
         super().__init__("TCS3448")
 
-        # 各通道波长响应范围
+        # 各通道的波长响应范围。
         self.channel_ranges: dict[str, tuple[float, float]] = {}
 
-        # 各通道独立的高斯响应参数
+        # 各通道独立的高斯响应参数。
         self.response_function: dict[str, dict[float, float]] = {}
 
-        # 各通道独立积分时间，单位：秒
+        # 各通道独立的积分时间，单位为秒。
         self.channel_integral_times: dict[str, float] = {}
 
-        # 传感器增益
+        # 传感器增益。
         self.gain: int = 50
         self.load_sensor_setting()
 
     def generate_response_function(self) -> None:
-        """根据各通道波长范围生成覆盖完整光谱范围的独立高斯响应函数"""
+        """为所有通道生成高斯响应函数。
 
+        每个响应都覆盖完整的 380-1000 nm 光谱范围。
+        """
         self.response_function = {}
 
-        # 完整光谱波长范围
+        # 传感器模型使用的完整波长范围。
         wavelength_range = range(380, 1001)
 
         for channel, (min_wl, max_wl) in self.channel_ranges.items():
-            # 高斯分布中心波长
+            # 高斯响应的中心波长。
             mu = (min_wl + max_wl) / 2
 
-            # 高斯分布标准差
+            # 选择标准差使 6 sigma 覆盖通道宽度。
             sigma = (max_wl - min_wl) / 6
 
-            # 在完整光谱范围内生成高斯响应
+            # 为该范围内的每个波长生成高斯响应。
             self.response_function[channel] = {
                 wavelength: math.exp(-((wavelength - mu) ** 2) / (2 * sigma**2))
                 for wavelength in wavelength_range
             }
 
     def output(self) -> dict[str, float]:
-        """计算各通道输出值"""
+        """计算所有通道的输出值。
 
+        Returns:
+            通道名称到传感器积分输出的映射。
+
+        Example:
+            sensor.input(light)
+            result = sensor.output()
+        """
         self.sensor_output = {}
 
         for channel, response_function in self.response_function.items():
@@ -110,20 +121,19 @@ class TCS3448(Sensor):
 
             output_value = 0.0
 
-            # 遍历当前通道独立的光谱响应函数
+            # 对所有采样波长求响应加权光强之和。
             for wavelength, response in response_function.items():
                 intensity = self.sensor_input.get_intensity(wavelength)
 
                 output_value += response * intensity
 
-            # 考虑积分时间和传感器增益
+            # 乘上积分时间和传感器增益。
             self.sensor_output[channel] = output_value * integral_time * self.gain
 
         return self.sensor_output
 
     def load_sensor_setting(self) -> None:
-        """加载 TCS3448 传感器配置参数"""
-
+        """加载通道范围并初始化通道设置。"""
         self.channel_ranges = {
             "F1": (397, 417),
             "F2": (414, 434),
@@ -139,8 +149,8 @@ class TCS3448(Sensor):
             "NIR": (845, 865),
         }
 
-        # 初始化各通道独立积分时间，单位：秒
+        # 初始化各通道独立的积分时间，单位为秒。
         self.channel_integral_times = {channel: 0.01 for channel in self.channel_ranges}
 
-        # 生成各通道独立的高斯响应函数
+        # 为所有通道生成光谱响应函数。
         self.generate_response_function()

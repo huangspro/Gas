@@ -1,3 +1,5 @@
+"""光谱重建工具的测试。"""
+
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +20,7 @@ class SimpleSensor:
     """用于精确重建测试的简单传感器。"""
 
     def __init__(self) -> None:
+        """初始化两个相互独立的响应通道。"""
         self.gain = 1
         self.channel_integral_times = {"A": 1.0, "B": 1.0}
         self.response_function = {
@@ -27,7 +30,11 @@ class SimpleSensor:
 
 
 def test_get_response_matrix_basic():
-    """测试响应矩阵的维度和数值范围。"""
+    """测试响应矩阵的维度和数值范围。
+
+    Example:
+        test_get_response_matrix_basic()
+    """
     sensor = TCS3448()
     matrix = get_response_matrix(sensor, 380, 1000, 1)
 
@@ -42,6 +49,7 @@ def test_get_response_matrix_step_scaling():
     matrix_step1 = np.array(get_response_matrix(sensor, 400, 410, 1))
     matrix_step2 = np.array(get_response_matrix(sensor, 400, 410, 2))
 
+    # 步长翻倍时，每个离散积分项也应翻倍
     assert np.allclose(matrix_step2, 2.0 * matrix_step1[:, ::2])
 
 
@@ -76,6 +84,7 @@ def test_calculate_real_light_exact():
         upper_bound=10,
     )
 
+    # 精确可解情况下应还原原始光强
     assert real_light.wavelengths == [400, 401]
     assert np.isclose(real_light.get_intensity(400), 2.0)
     assert np.isclose(real_light.get_intensity(401), 3.0)
@@ -110,6 +119,7 @@ def test_calculate_real_light_with_tcs3448():
 
     matrix = np.array(get_response_matrix(sensor, 400, 800, 1))
     channels = list(sensor.response_function.keys())
+    # 去除增益和积分时间影响后的传感器输出
     b = np.array(
         [
             sensor_output[channel]
@@ -121,6 +131,7 @@ def test_calculate_real_light_with_tcs3448():
         [real_light.intensity[wavelength] for wavelength in real_light.wavelengths]
     )
 
+    # 重建光谱的投影应与传感器输出一致
     assert np.allclose(matrix @ x, b, atol=1e-6)
 
     plot_multiple(
