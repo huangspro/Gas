@@ -5,13 +5,10 @@ import hapi
 # 自然对数与常用对数之间的换算关系。
 LN10: float = math.log(10.0)
 
-# 在 1 atm、296 K 下，1 ppm 对应的物质的量浓度 (mol/L)。
-PPM_TO_MOL_PER_LITER: float = 1e-6 / (0.082057366 * 296.0)
-
 
 class Units:
     LIGHT_INTENSITY_UNIT: str = "W/m²"
-    GAS_CONCENTRATION_UNIT: str = "ppm"
+    GAS_CONCENTRATION_UNIT: str = "mol/L"
     LIGHT_PATH_DISTANCE_UNIT: str = "m"
     WAVE_NUMBER_UNIT: str = "cm⁻¹"
     ABSORPTION_UNIT: str = "1"
