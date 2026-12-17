@@ -1,18 +1,9 @@
 import numpy as np
 
-from domain.experiment_object import Light, Gas
-import numpy as np
 import hapi
+from scipy.optimize import lsq_linear
 
 from domain.experiment_object import Gas
-
-
-import numpy as np
-from scipy.optimize import nnls
-
-
-import numpy as np
-from scipy.optimize import lsq_linear
 
 
 def least_squares(
