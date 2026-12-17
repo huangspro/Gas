@@ -4,6 +4,7 @@ from domain.experiment_object import Gas, Light
 from domain.sensor import Sensor
 from experiment.algorithm import Algorithm
 from utils.math import least_squares
+from utils.meta import LN10, PPM_TO_MOL_PER_LITER
 
 
 class GasConcentrationAlgorithm(Algorithm):
@@ -35,9 +36,11 @@ class GasConcentrationAlgorithm(Algorithm):
             dtype=float,
         )
 
-        # 计算无气体时的参考输出
+        # 计算无气体时的参考输出，完成后恢复传感器输入。
+        old_input = sensor.sensor_input
         sensor.input(reference_light)
         self.reference_output = sensor.output().copy()
+        sensor.input(old_input)
 
         self.generate_sensitivity_matrix()
 
@@ -59,7 +62,7 @@ class GasConcentrationAlgorithm(Algorithm):
             for j, gas in enumerate(self.gases):
                 epsilon = np.array([gas.get_epsilon(wl) for wl in wavelengths])
 
-                valid = np.isfinite(epsilon) & (epsilon >= 0)
+                valid = np.isfinite(epsilon) & (epsilon >= 0) & (weights > 0)
 
                 if not np.any(valid):
                     raise ValueError(f"{gas.name} 在通道 {channel} 内没有有效光谱数据")
@@ -72,20 +75,27 @@ class GasConcentrationAlgorithm(Algorithm):
 
                 self.S[i, j] = np.sum(w * e) / np.sum(w)
 
-        self.S *= self.optical_path_length
+        # 转换为自然对数形式，并将 ppm 与 m 转换为 mol/L 与 cm。
+        self.S *= LN10 * PPM_TO_MOL_PER_LITER * self.optical_path_length * 100.0
 
     def output(self) -> dict[str, float]:
         """反演气体浓度。"""
 
-        sensor_output = self.sensor.sensor_output
+        if not self.al_input:
+            raise ValueError("算法输入数据不能为空")
 
-        if not sensor_output:
-            raise ValueError("传感器输出数据不能为空")
+        for channel in self.channels:
+            if channel not in self.al_input:
+                raise ValueError(f"缺少通道输出: {channel}")
 
-        Y = np.array([sensor_output[channel] for channel in self.channels], dtype=float)
+        Y = np.array(
+            [self.al_input[channel] for channel in self.channels],
+            dtype=float,
+        )
 
         Y0 = np.array(
-            [self.reference_output[channel] for channel in self.channels], dtype=float
+            [self.reference_output[channel] for channel in self.channels],
+            dtype=float,
         )
 
         if not np.all(np.isfinite(Y)) or not np.all(np.isfinite(Y0)):
@@ -94,13 +104,13 @@ class GasConcentrationAlgorithm(Algorithm):
         if np.any(Y <= 0) or np.any(Y0 <= 0):
             raise ValueError("传感器输出必须大于零")
 
-        # 计算各通道吸光度
+        # 计算各通道吸光度。
         A = -np.log(Y / Y0)
 
-        # 约束最小二乘求解
+        # 约束最小二乘求解。
         X = least_squares(
-            self.S.T @ self.S,
-            self.S.T @ A,
+            self.S,
+            A,
             lower_bound=self.lower_bound,
             upper_bound=self.upper_bound,
         )
