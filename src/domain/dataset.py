@@ -87,7 +87,9 @@ class HitranGasDataset(GasDataset):
 
     def _file_path(self, directory: Path, gas_name: str) -> Path:
         """生成气体缓存文件路径。"""
-        return directory / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
+        return (
+            directory / f"{gas_name}_iso{self.iso_id}_{self.nu_min}_{self.nu_max}.pkl"
+        )
 
     def load(self) -> None:
         """下载缺失的 HITRAN 数据并计算吸收光谱。"""
