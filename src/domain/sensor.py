@@ -27,7 +27,8 @@ class Sensor(abc.ABC):
 
         # 默认输入信号，可通过 input() 替换。
         self.sensor_input: Light = Light(10, 100, 1)
-
+        # 各通道独立的高斯响应参数。
+        self.response_function: dict[str, dict[float, float]] = {}
         # 保存所有通道最新的输出值。
         self.sensor_output: dict[str, float] = {}
 
