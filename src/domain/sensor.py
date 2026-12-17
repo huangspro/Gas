@@ -11,7 +11,7 @@ class Sensor(abc.ABC):
     并实现 output() 和 load_sensor_setting() 方法。
 
     Attributes:
-        _name (str): 传感器名称。
+        name (str): 传感器名称。
         sensor_input (Light): 传感器接收到的实际光信号。
         sensor_output (dict[str, float]): 传感器各通道的输出结果。
     """
@@ -22,7 +22,7 @@ class Sensor(abc.ABC):
         Args:
             name (str): 传感器名称。
         """
-        self._name: str = name
+        self.name: str = name
 
         # 传感器接收到的实际光信号
         self.sensor_input: Light = Light(10, 100, 1)
@@ -77,6 +77,7 @@ class TCS3448(Sensor):
 
         # 传感器增益
         self.gain: int = 50
+        self.load_sensor_setting()
 
     def generate_response_function(self) -> None:
         """根据各通道波长范围生成独立的高斯响应函数"""

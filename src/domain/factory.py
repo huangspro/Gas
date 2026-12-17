@@ -6,24 +6,19 @@ from domain.sensor import TCS3448
 from experiment.algorithm import Algorithm
 
 
+import random
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+
+
 def create_random_light(
     min_wave_length: int = 400,
     max_wave_length: int = 800,
     step: float = 1.0,
     intensity_range: tuple[float, float] = (0.9, 1.0),
+    sigma: float = 10.0,
 ) -> Light:
-    """
-    创建随机光源。
 
-    Args:
-        min_wave_length: 最小波长。
-        max_wave_length: 最大波长。
-        step: 波长间隔。
-        intensity_range: 光强随机范围。
-
-    Returns:
-        Light: 初始化完成的光源对象。
-    """
     light = Light(
         min_wave_length=min_wave_length,
         max_wave_length=max_wave_length,
@@ -32,13 +27,24 @@ def create_random_light(
 
     count = int((max_wave_length - min_wave_length) / step)
 
-    for index in range(count + 1):
+    # 生成原始随机光谱
+    intensities = np.random.uniform(
+        *intensity_range,
+        size=count + 1,
+    )
+
+    # 高斯平滑
+    intensities = gaussian_filter1d(
+        intensities,
+        sigma=sigma,
+    )
+
+    for index, intensity in enumerate(intensities):
         wave_length = min_wave_length + index * step
-        intensity = random.uniform(*intensity_range)
 
         light.set_intensity_by_wave_length(
             wave_length,
-            intensity,
+            float(intensity),
         )
 
     return light
