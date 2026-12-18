@@ -108,25 +108,12 @@ class GasConcentrationAlgorithm(Algorithm):
         Notes:
             对于第 i 个通道和第 j 种气体，首先计算光源与传感器
             响应共同决定的光谱权重：
-
                 w_i(λ) = R_i(λ) * I0(λ)
-
-            然后计算该通道内气体吸光系数的加权平均值：
-
                 ε_ij = ∫[w_i(λ) * ε_j(λ)] dλ / ∫w_i(λ) dλ
-
-            最终根据 Beer-Lambert 定律构建灵敏度矩阵：
-
                 S_ij = ln(10) * L_cm * ε_ij
 
             其中，R_i 为传感器响应函数，I0 为参考光源光强，
             ε_j 为气体的十进制摩尔吸光系数，L_cm 为以 cm 表示的光程
-
-            最终建立线性模型：
-
-                A = S @ X
-
-            其中，A 为吸光度向量，X 为气体浓度向量
         """
         # 初始化灵敏度矩阵，矩阵行数为通道数量，列数为气体数量
         self.S = np.zeros((len(self.channels), len(self.gases)), dtype=float)
@@ -152,7 +139,6 @@ class GasConcentrationAlgorithm(Algorithm):
             )
 
             # 综合考虑光源光谱和传感器响应，计算各波长的有效权重
-            # 权重越大，表示该波长对当前通道测量结果的贡献越大
             weights *= intensity
 
             # 只保留光源强度与传感器响应乘积大于零的波长
@@ -189,7 +175,6 @@ class GasConcentrationAlgorithm(Algorithm):
             self._channel_data.append((w, e))
 
             # 计算每种气体在当前通道内的光谱加权平均吸光系数
-            # 这不是直接对吸光系数积分，而是考虑光源和传感器响应后的加权平均
             for j in range(len(self.gases)):
                 self.S[i, j] = np.sum(w * e[:, j]) / np.sum(w)
 
@@ -208,19 +193,10 @@ class GasConcentrationAlgorithm(Algorithm):
 
         Notes:
             首先利用实际输出 Y 和参考输出 Y0 计算各通道吸光度：
-
                 A_i = -ln(Y_i / Y0_i)
 
-            然后建立多组分气体吸收模型：
-
-                S @ X ≈ A
-
             由于测量噪声和模型误差，方程组通常不能严格成立，
-            因此采用带上下界约束的线性最小二乘法求解：
-
-                X* = argmin ||S @ X - A||_2²
-
-            其中 X 为待求解的气体浓度向量
+            因此采用带上下界约束的线性最小二乘法求解
         """
         if not self.al_input:
             raise ValueError("算法输入数据不能为空")
@@ -249,12 +225,9 @@ class GasConcentrationAlgorithm(Algorithm):
             raise ValueError("传感器输出必须大于零")
 
         # 根据 Beer-Lambert 定律计算实际测量吸光度 A
-        # A[i] 表示第 i 个传感器通道测得的实际吸光度
-        # 注意：A 来自传感器测量值 Y 和参考值 Y0，而不是由气体光谱直接计算
         A: npt.NDArray[np.float64] = -np.log(Y / Y0)
 
-        # 根据 S @ X ≈ A 建立浓度反演问题
-        # 使用带浓度上下界约束的最小二乘法，求解使 ||S @ X - A||² 最小的 X
+        # 使用带浓度上下界约束的最小二乘法
         X: npt.NDArray[np.float64] = least_squares(
             self.S,
             A,
