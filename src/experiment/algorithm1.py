@@ -72,7 +72,6 @@ class GasConcentrationAlgorithm(Algorithm):
         ] = []
 
         # 获取无气体时的参考输出 Y0，作为后续计算吸光度的基准
-        # Beer-Lambert 定律需要比较入射光强与透射光强，因此必须保存参考输出
         old_input: object = sensor.sensor_input
         sensor.input(reference_light)
         self.reference_output: dict[str, float] = sensor.output().copy()
