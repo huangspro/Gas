@@ -9,12 +9,12 @@ from experiment.eval import EvaluationMachine
 from utils.visualize import plot_multiple, plot_light
 
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-HITRAN_DIR = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
-VISUALIZE_DIR = BASE_DIR / "data" / "visualize"
+BASE_DIR: Path = Path(__file__).resolve().parents[1]
+HITRAN_DIR: Path = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
+VISUALIZE_DIR: Path = BASE_DIR / "data" / "visualize"
 
 
-def test_evaluation():
+def test_evaluation() -> None:
     """测试评估机器的完整运行流程。
 
     Example:
@@ -22,11 +22,11 @@ def test_evaluation():
     """
     # 创建默认随机光源和假算法
     fake_light_in = create_random_light()
-    tcs3448 = TCS3448()
+    tcs3448: TCS3448 = TCS3448()
     fake_algorithm = create_fake_algorithm()
-    gas_names = ["NO", "CO2", "CO", "CH4", "H2S"]
+    gas_names: list[str] = ["NO", "CO2", "CO", "CH4", "H2S"]
     # 加载 HITRAN 气体吸收数据
-    real_dataset = HitranGasDataset(
+    real_dataset: HitranGasDataset = HitranGasDataset(
         str(HITRAN_DIR),
         gas_names,
         10000.0,
@@ -44,10 +44,10 @@ def test_evaluation():
         str(VISUALIZE_DIR / "fake_light_in.png"),
     )
     # 构造评估机器并计算损失
-    eval_machine = EvaluationMachine(
+    eval_machine: EvaluationMachine = EvaluationMachine(
         fake_algorithm, real_dataset, tcs3448, fake_light_in
     )
-    loss = eval_machine.eval()
+    loss: float = eval_machine.eval()
     assert loss >= 0
 
 

@@ -22,7 +22,7 @@ def _save_figure(figure: Figure, save_path: str) -> None:
         figure: Matplotlib 图像对象。
         save_path: 图像保存路径。
     """
-    path = Path(save_path)
+    path: Path = Path(save_path)
     # 自动创建不存在的父目录
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.tight_layout()
@@ -163,7 +163,7 @@ def plot_multiple(
     axes: Axes = figure.add_subplot(111)
 
     # 使用不同线型区分多条曲线
-    linestyles = ["-", "--", ":", "-."]
+    linestyles: list[str] = ["-", "--", ":", "-."]
 
     for index, obj in enumerate(objects):
         label: str
@@ -270,7 +270,7 @@ def plot_gas_combination(
     if not results:
         raise ValueError("气体组合不能为空")
 
-    gases = list(results[0])
+    gases: list[str] = list(results[0])
 
     # 所有组合必须包含相同的气体种类
     if any(set(result) != set(gases) for result in results):
@@ -282,18 +282,20 @@ def plot_gas_combination(
     if len(labels) != len(results):
         raise ValueError("labels 数量必须与 results 一致")
 
-    values = np.array(
+    values: np.ndarray = np.array(
         [[result[gas] for gas in gases] for result in results], dtype=float
     )
 
     if not np.all(np.isfinite(values)):
         raise ValueError("浓度数据包含无效值")
 
+    figure: Figure
+    axes: Axes
     figure, axes = plt.subplots(figsize=(12, 6))
 
     # 将多组柱状图并排排列
-    x = np.arange(len(gases))
-    width = 0.8 / len(results)
+    x: np.ndarray = np.arange(len(gases))
+    width: float = 0.8 / len(results)
 
     for i, (label, concentrations) in enumerate(zip(labels, values)):
         axes.bar(

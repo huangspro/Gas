@@ -25,7 +25,7 @@ class GasDataset(ABC):
         Args:
             name: 数据集显示名称。
         """
-        self.name = name
+        self.name: str = name
         self.data: dict[str, Gas] = {}
 
     @abstractmethod
@@ -67,7 +67,7 @@ class GasDataset(ABC):
             gas = dataset.get_gas("co2")
         """
         # 将查询键统一转换为大写。
-        key = gas_name.strip().upper()
+        key: str = gas_name.strip().upper()
 
         if key not in self.data:
             raise KeyError(f"Gas '{key}' not found in {self.name}")
@@ -139,16 +139,16 @@ class HitranGasDataset(GasDataset):
         if temperature <= 0 or pressure <= 0:
             raise ValueError("温度和压力必须大于 0")
 
-        self.data_dir = Path(data_dir)
-        self.gas_names = [gas.strip().upper() for gas in gas_names]
+        self.data_dir: Path = Path(data_dir)
+        self.gas_names: list[str] = [gas.strip().upper() for gas in gas_names]
 
-        self.nu_min = nu_min
-        self.nu_max = nu_max
-        self.iso_id = iso_id
+        self.nu_min: float = nu_min
+        self.nu_max: float = nu_max
+        self.iso_id: int = iso_id
 
-        self.temperature = temperature
-        self.pressure = pressure
-        self.step = step
+        self.temperature: float = temperature
+        self.pressure: float = pressure
+        self.step: float = step
 
         self.tables: dict[str, str] = {}
 
@@ -189,7 +189,7 @@ class HitranGasDataset(GasDataset):
             if gas_name in self.data:
                 continue
 
-            table_name = download_hitran(
+            table_name: str | None = download_hitran(
                 gas=gas_name,
                 iso_id=self.iso_id,
                 nu_min=self.nu_min,
@@ -226,11 +226,11 @@ class HitranGasDataset(GasDataset):
         Args:
             save_dir: 目标保存目录。
         """
-        save_dir = Path(save_dir)
+        save_dir: Path = Path(save_dir)
         save_dir.mkdir(parents=True, exist_ok=True)
 
         for gas_name, gas in self.data.items():
-            file_path = self._file_path(save_dir, gas_name)
+            file_path: Path = self._file_path(save_dir, gas_name)
 
             with file_path.open("wb") as f:
                 pickle.dump(
@@ -250,7 +250,7 @@ class HitranGasDataset(GasDataset):
         Raises:
             NotADirectoryError: load_dir 存在但不是目录时抛出。
         """
-        load_dir = Path(load_dir)
+        load_dir: Path = Path(load_dir)
 
         if load_dir.exists() and not load_dir.is_dir():
             raise NotADirectoryError(f"Expected a directory: {load_dir}")
@@ -259,11 +259,11 @@ class HitranGasDataset(GasDataset):
 
         self.data.clear()
 
-        missing_gases = []
+        missing_gases: list[str] = []
 
         # 检查每个气体的缓存 pickle 文件。
         for gas_name in self.gas_names:
-            file_path = self._file_path(load_dir, gas_name)
+            file_path: Path = self._file_path(load_dir, gas_name)
 
             if not file_path.exists():
                 missing_gases.append(gas_name)
@@ -278,8 +278,8 @@ class HitranGasDataset(GasDataset):
 
         # 下载并保存所有缺失的气体。
         if missing_gases:
-            original_gas_names = self.gas_names
-            original_data_dir = self.data_dir
+            original_gas_names: list[str] = self.gas_names
+            original_data_dir: Path = self.data_dir
 
             try:
                 # 只处理缺失的气体。
@@ -296,7 +296,7 @@ class HitranGasDataset(GasDataset):
                     if gas_name not in self.data:
                         continue
 
-                    file_path = self._file_path(load_dir, gas_name)
+                    file_path: Path = self._file_path(load_dir, gas_name)
 
                     with file_path.open("wb") as f:
                         pickle.dump(

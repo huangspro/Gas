@@ -29,30 +29,30 @@ def create_random_light(
     Example:
         light = create_random_light(400, 800, 1.0)
     """
-    light = Light(
+    light: Light = Light(
         min_wave_length=min_wave_length,
         max_wave_length=max_wave_length,
         step=step,
     )
 
     # 加入微小容差，避免漏掉最后一个网格点。
-    count = int((max_wave_length - min_wave_length) / step + 1e-9)
+    count: int = int((max_wave_length - min_wave_length) / step + 1e-9)
 
     # 生成原始随机光强。
-    intensities = np.random.uniform(
+    intensities: np.ndarray = np.random.uniform(
         *intensity_range,
         size=count + 1,
     )
 
     # 平滑光谱使其更加自然。
-    intensities = gaussian_filter1d(
+    intensities: np.ndarray = gaussian_filter1d(
         intensities,
         sigma=sigma,
     )
 
     # 将生成的光强填入 Light 对象。
     for index, intensity in enumerate(intensities):
-        wave_length = min_wave_length + index * step
+        wave_length: float = min_wave_length + index * step
 
         light.set_intensity_by_wave_length(
             wave_length,
@@ -83,7 +83,7 @@ class FakeAlgorithm(Algorithm):
             algorithm.input({"F1": 1.0})
             result = algorithm.output()
         """
-        gas_names = [
+        gas_names: list[str] = [
             "NO2",
             "NO",
             "CO2",
@@ -95,7 +95,7 @@ class FakeAlgorithm(Algorithm):
         ]
 
         # 将所有传感器输入求和作为简单的模拟响应。
-        input_sum = sum(self.al_input.values())
+        input_sum: float = sum(self.al_input.values())
 
         # 为每种气体生成确定性的虚拟浓度。
         self.al_output = {

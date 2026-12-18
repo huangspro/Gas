@@ -9,11 +9,11 @@ from experiment.algorithm1 import GasConcentrationAlgorithm
 from experiment.eval import EvaluationMachine
 
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-HITRAN_DIR = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
+BASE_DIR: Path = Path(__file__).resolve().parents[1]
+HITRAN_DIR: Path = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
 
 
-def test_algorithm1():
+def test_algorithm1() -> None:
     """测试 GasConcentrationAlgorithm 的评估流程。
 
     Example:
@@ -21,9 +21,9 @@ def test_algorithm1():
     """
     # 生成 400-1000 nm 的随机入射光
     fake_light_in = create_random_light(400, 1000, 1, (0.5, 0.9))
-    gas_names = ["CO2", "NO", "CO", "CH4", "H2S"]
+    gas_names: list[str] = ["CO2", "NO", "CO", "CH4", "H2S"]
     # 加载 HITRAN 气体吸收数据
-    real_dataset = HitranGasDataset(
+    real_dataset: HitranGasDataset = HitranGasDataset(
         str(HITRAN_DIR),
         gas_names,
         10000.0,
@@ -32,8 +32,8 @@ def test_algorithm1():
     )
     real_dataset.load_from_dir(str(HITRAN_DIR))
 
-    tcs3448 = TCS3448()
-    algorithm = GasConcentrationAlgorithm(
+    tcs3448: TCS3448 = TCS3448()
+    algorithm: GasConcentrationAlgorithm = GasConcentrationAlgorithm(
         [real_dataset.get_gas(i) for i in real_dataset.gas_names],
         tcs3448,
         fake_light_in,
@@ -42,13 +42,13 @@ def test_algorithm1():
         1,
     )
     # 构造评估机器并计算损失
-    eval_machine = EvaluationMachine(
+    eval_machine: EvaluationMachine = EvaluationMachine(
         algorithm,
         real_dataset,
         tcs3448,
         fake_light_in,
     )
-    loss = eval_machine.eval()
+    loss: float = eval_machine.eval()
     assert loss >= 0
     print(f"algorithm1 loss: {loss}")
 

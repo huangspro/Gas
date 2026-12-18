@@ -33,18 +33,22 @@ def get_response_matrix(
         raise ValueError("max 必须大于或等于 min")
 
     # 计算采样点数量，加 1e-9 避免浮点误差导致少取一个点
-    count = math.floor((max - min) / step + 1e-9)
-    wavelengths = [min + i * step for i in range(count + 1)]
+    count: int = math.floor((max - min) / step + 1e-9)
+    wavelengths: list[float] = [min + i * step for i in range(count + 1)]
 
-    response_matrix = []
+    response_matrix: list[list[float]] = []
 
     # 每个通道的响应函数生成响应矩阵中的一行
     for response_function in sensor.response_function.values():
-        response_wavelengths = np.array(list(response_function.keys()), dtype=float)
-        response_values = np.array(list(response_function.values()), dtype=float)
+        response_wavelengths: np.ndarray = np.array(
+            list(response_function.keys()), dtype=float
+        )
+        response_values: np.ndarray = np.array(
+            list(response_function.values()), dtype=float
+        )
 
         # 对响应函数插值，范围外取 0，并乘以步长完成离散积分
-        row = [
+        row: list[float] = [
             float(
                 np.interp(
                     wavelength,
@@ -89,12 +93,12 @@ def calculate_real_light(
     """
 
     # 获取传感器响应矩阵
-    response_matrix = get_response_matrix(sensor, min, max, step)
+    response_matrix: list[list[float]] = get_response_matrix(sensor, min, max, step)
 
-    A = np.array(response_matrix, dtype=float)
+    A: np.ndarray = np.array(response_matrix, dtype=float)
 
     # 获取通道名称，保证矩阵行与输出数据顺序一致
-    channels = list(sensor.response_function.keys())
+    channels: list[str] = list(sensor.response_function.keys())
 
     # 检查通道输出
     for channel in channels:
@@ -102,13 +106,13 @@ def calculate_real_light(
             raise ValueError(f"缺少通道输出: {channel}")
 
     # 获取传感器增益并检查合法性
-    gain = sensor.gain
+    gain: float = sensor.gain
 
     if gain <= 0:
         raise ValueError("传感器增益必须大于 0")
 
     # 消除增益和积分时间的影响
-    b = np.array(
+    b: np.ndarray = np.array(
         [
             sensor_output[channel]
             / (gain * sensor.channel_integral_times.get(channel, 0.01))
@@ -118,14 +122,16 @@ def calculate_real_light(
     )
 
     # 使用自定义最小二乘函数求解
-    real_intensities = least_squares(A, b, lower_bound, upper_bound)
+    real_intensities: np.ndarray = least_squares(A, b, lower_bound, upper_bound)
 
     # 创建 Light 对象
-    real_light = Light(min_wave_length=int(min), max_wave_length=int(max), step=step)
+    real_light: Light = Light(
+        min_wave_length=int(min), max_wave_length=int(max), step=step
+    )
 
     # 将反演结果写入 Light
     for index, intensity in enumerate(real_intensities):
-        wavelength = min + index * step
+        wavelength: float = min + index * step
 
         real_light.set_intensity_by_wave_length(wavelength, float(intensity))
 
