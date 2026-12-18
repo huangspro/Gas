@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 import numpy as np
 import numpy.typing as npt
 
@@ -46,11 +48,11 @@ class GasConcentrationAlgorithm2(Algorithm):
             初始化时首先测量无气体条件下的参考输出 Y0，
             随后根据光源、传感器和气体的光谱特性构建灵敏度矩阵 S
         """
-        super().__init__("GasConcentrationAlgorithm")
+        super().__init__("GasConcentrationAlgorithm2")
 
         self.gases: list[Gas] = gases
         self.sensor: Sensor = sensor
-        self.reference_light: Light = reference_light
+        self.reference_light: Light = deepcopy(reference_light)
 
         self.optical_path_length: float = optical_path_length
         self.lower_bound: float | npt.NDArray[np.float64] = lower_bound
@@ -75,6 +77,10 @@ class GasConcentrationAlgorithm2(Algorithm):
         old_input: object = sensor.sensor_input
         sensor.input(reference_light)
         self.reference_output: dict[str, float] = sensor.output().copy()
+
+        self.mean_intensity: float = sum(self.reference_light.intensity.values()) / len(
+            self.reference_light.intensity.values()
+        )
 
         # 恢复传感器原来的输入，避免初始化过程改变外部传感器状态
         sensor.input(old_input)
@@ -133,7 +139,7 @@ class GasConcentrationAlgorithm2(Algorithm):
 
             # 获取参考光源在各波长处的光强 I0(λ)
             intensity: npt.NDArray[np.float64] = np.array(
-                [self.reference_light.get_intensity(wl) for wl in wavelengths],
+                [self.mean_intensity for wl in wavelengths],
                 dtype=float,
             )
 

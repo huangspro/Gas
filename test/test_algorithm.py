@@ -31,9 +31,10 @@ tcs3448: TCS3448 = TCS3448()
 
 def eval_algorithm(algorithm: Algorithm):
     eval_machine: EvaluationMachine = EvaluationMachine(
-        algorithm, real_dataset, tcs3448, fake_light_in, 30
+        algorithm, real_dataset, tcs3448, fake_light_in, 2
     )
     eval_machine.eval()
+
 
 if __name__ == "__main__":
     algorithm1 = GasConcentrationAlgorithm(
@@ -54,4 +55,3 @@ if __name__ == "__main__":
     )
     eval_algorithm(algorithm1)
     eval_algorithm(algorithm2)
-

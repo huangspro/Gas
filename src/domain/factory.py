@@ -11,53 +11,43 @@ def create_random_light(
     min_wave_length: int = 400,
     max_wave_length: int = 800,
     step: float = 1.0,
-    intensity_range: tuple[float, float] = (0.9, 1.0),
+    intensity_range: tuple[float, float] = (0.5, 0.9),
     sigma: float = 10.0,
 ) -> Light:
-    """创建经过平滑的随机光谱。
+    """创建具有自然波动特征的随机光谱。"""
 
-    Args:
-        min_wave_length: 最小波长，单位为 nm。
-        max_wave_length: 最大波长，单位为 nm。
-        step: 波长采样间隔，单位为 nm。
-        intensity_range: 随机光强值的上下界。
-        sigma: 高斯平滑使用的标准差。
-
-    Returns:
-        包含生成光谱的 Light 对象。
-
-    Example:
-        light = create_random_light(400, 800, 1.0)
-    """
-    light: Light = Light(
-        min_wave_length=min_wave_length,
-        max_wave_length=max_wave_length,
-        step=step,
+    light = Light(
+        min_wave_length=min_wave_length, max_wave_length=max_wave_length, step=step
     )
 
-    # 加入微小容差，避免漏掉最后一个网格点。
-    count: int = int((max_wave_length - min_wave_length) / step + 1e-9)
+    count = int(round((max_wave_length - min_wave_length) / step)) + 1
 
-    # 生成原始随机光强。
-    intensities: np.ndarray = np.random.uniform(
-        *intensity_range,
-        size=count + 1,
+    # 生成低频随机变化
+    coarse_count = max(2, int(count / sigma))
+
+    coarse_intensities = np.random.uniform(*intensity_range, size=coarse_count)
+
+    # 插值到完整波长网格
+    intensities = np.interp(
+        np.linspace(0, coarse_count - 1, count),
+        np.arange(coarse_count),
+        coarse_intensities,
     )
 
-    # 平滑光谱使其更加自然。
-    intensities: np.ndarray = gaussian_filter1d(
-        intensities,
-        sigma=sigma,
+    # 加入局部随机扰动
+    noise = np.random.normal(
+        0, (intensity_range[1] - intensity_range[0]) * 0.05, size=count
     )
 
-    # 将生成的光强填入 Light 对象。
+    intensities += noise
+
+    # 限制光强范围
+    intensities = np.clip(intensities, *intensity_range)
+
     for index, intensity in enumerate(intensities):
-        wave_length: float = min_wave_length + index * step
+        wave_length = min_wave_length + index * step
 
-        light.set_intensity_by_wave_length(
-            wave_length,
-            float(intensity),
-        )
+        light.set_intensity_by_wave_length(wave_length, float(intensity))
 
     return light
 

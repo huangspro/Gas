@@ -179,7 +179,7 @@ class GasConcentrationAlgorithm(Algorithm):
 
             # 计算每种气体在当前通道内的光谱加权平均吸光系数
             for j in range(len(self.gases)):
-                self.S[i, j] = np.sum(w * e[:, j]) / np.sum(w)
+                self.S[i, j] = np.sum(w * e[:, j]) / self.reference_output[channel]
 
         # 将十进制摩尔吸光系数转换为自然对数吸光度对应的灵敏度
         # LN10 完成 log10 到 ln 的转换，100 将光程单位从 m 转换为 cm

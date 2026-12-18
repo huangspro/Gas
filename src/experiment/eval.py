@@ -164,7 +164,7 @@ class EvaluationMachine:
                     )
 
         print(
-            f"all test finished, the loss of algorithm = {loss / (self.num_of_samples * len(all_gases))}"
+            f"all test finished, the loss of {self.algorithm.name} = {loss / (self.num_of_samples * len(all_gases))}"
         )
 
         return loss / (self.num_of_samples * len(all_gases))
