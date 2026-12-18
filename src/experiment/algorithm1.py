@@ -140,6 +140,10 @@ class GasConcentrationAlgorithm(Algorithm):
             # 综合考虑光源光谱和传感器响应，计算各波长的有效权重
             weights *= intensity
 
+            # 加入传感器积分时间和增益
+            integral_time = self.sensor.channel_integral_times[channel]
+            weights *= integral_time * self.sensor.gain
+
             # 只保留光源强度与传感器响应乘积大于零的波长
             positive: npt.NDArray[np.bool_] = weights > 0
 
