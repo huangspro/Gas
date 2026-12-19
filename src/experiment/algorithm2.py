@@ -26,13 +26,13 @@ class GasConcentrationAlgorithm2(Algorithm):
     """
 
     def __init__(
-        self,
-        gases: list[Gas],
-        sensor: Sensor,
-        reference_light: Light,
-        optical_path_length: float = 1.0,
-        lower_bound: float | npt.NDArray[np.float64] = 0.0,
-        upper_bound: float | npt.NDArray[np.float64] = np.inf,
+            self,
+            gases: list[Gas],
+            sensor: Sensor,
+            reference_light: Light,
+            optical_path_length: float = 1.0,
+            lower_bound: float | npt.NDArray[np.float64] = 0.0,
+            upper_bound: float | npt.NDArray[np.float64] = np.inf,
     ) -> None:
         """初始化气体浓度反演算法
 
@@ -120,76 +120,82 @@ class GasConcentrationAlgorithm2(Algorithm):
             其中，R_i 为传感器响应函数，I0 为参考光源光强，
             ε_j 为气体的十进制摩尔吸光系数，L_cm 为以 cm 表示的光程
         """
-        # 初始化灵敏度矩阵，矩阵行数为通道数量，列数为气体数量
         self.S = np.zeros((len(self.channels), len(self.gases)), dtype=float)
+        self.S_raw = np.zeros((len(self.channels), len(self.gases)), dtype=float)
 
         self._channel_data = []
 
         for i, channel in enumerate(self.channels):
-            # 获取当前通道的光谱响应函数 R_i(λ)
-            response: dict[float, float] = self.sensor.response_function[channel]
+            response = self.sensor.response_function[channel]
 
-            # 获取当前通道参与计算的波长采样点
-            wavelengths: npt.NDArray[np.float64] = np.array(list(response), dtype=float)
+            wavelengths = np.array(list(response), dtype=float)
 
-            # 获取传感器在各波长处的响应值 R_i(λ)
-            weights: npt.NDArray[np.float64] = np.array(
-                list(response.values()), dtype=float
-            )
+            # 传感器响应权重
+            weights = np.array(list(response.values()), dtype=float)
 
-            # 获取参考光源在各波长处的光强 I0(λ)
-            intensity: npt.NDArray[np.float64] = np.array(
+            # 保存未经光源强度加权的传感器响应
+            raw_weights = weights.copy()
+
+            # 原有计算：考虑光源强度
+            intensity = np.array(
                 [self.mean_intensity for wl in wavelengths],
                 dtype=float,
             )
-
-            # 综合考虑光源光谱和传感器响应，计算各波长的有效权重
             weights *= intensity
 
-            # 加入传感器积分时间和增益
             integral_time = self.sensor.channel_integral_times[channel]
             weights *= integral_time * self.sensor.gain
+            raw_weights *= integral_time * self.sensor.gain
 
-            # 只保留光源强度与传感器响应乘积大于零的波长
-            positive: npt.NDArray[np.bool_] = weights > 0
+            positive = weights > 0
 
             if not np.any(positive):
                 raise ValueError(f"通道 {channel} 的有效光强为零")
 
-            # eps[k, j] 表示第 j 种气体在第 k 个波长处的摩尔吸光系数
-            eps: npt.NDArray[np.float64] = np.zeros(
-                (len(wavelengths), len(self.gases)), dtype=float
-            )
+            eps = np.zeros((len(wavelengths), len(self.gases)), dtype=float)
 
             for j, gas in enumerate(self.gases):
-                # 获取当前气体在当前通道各波长采样点处的吸光系数
-                epsilon: npt.NDArray[np.float64] = np.array(
-                    [gas.get_epsilon(wl) for wl in wavelengths], dtype=float
+                epsilon = np.array(
+                    [gas.get_epsilon(wl) for wl in wavelengths],
+                    dtype=float,
                 )
 
-                # 有效吸光系数必须是有限数值且不小于零
-                valid: npt.NDArray[np.bool_] = np.isfinite(epsilon) & (epsilon >= 0)
+                valid = np.isfinite(epsilon) & (epsilon >= 0)
 
                 if not np.any(valid & positive):
-                    raise ValueError(f"{gas.name} 在通道 {channel} 内没有有效光谱数据")
+                    raise ValueError(
+                        f"{gas.name} 在通道 {channel} 内没有有效光谱数据"
+                    )
 
-                # 将无效光谱数据对应的吸光系数设置为零
                 eps[:, j] = np.where(valid, epsilon, 0.0)
 
-            # 仅保留有效光强对应的波长及其气体吸光系数
-            w: npt.NDArray[np.float64] = weights[positive]
-            e: npt.NDArray[np.float64] = eps[positive]
+            # 原始矩阵使用传感器响应权重，不考虑光源强度
+            raw_positive = raw_weights > 0
 
-            # 保存当前通道的有效权重和吸光系数数据
+            raw_w = raw_weights[raw_positive]
+            raw_e = eps[raw_positive]
+
+            # 原始光谱灵敏度矩阵
+            for j in range(len(self.gases)):
+                self.S_raw[i, j] = np.sum(raw_w * raw_e[:, j])
+
+            # 以下保持原有 S 矩阵计算方式
+            w = weights[positive]
+            e = eps[positive]
+
             self._channel_data.append((w, e))
 
-            # 计算每种气体在当前通道内的光谱加权平均吸光系数
             for j in range(len(self.gases)):
-                self.S[i, j] = np.sum(w * e[:, j]) / self.reference_output[channel]
+                self.S[i, j] = (
+                        np.sum(w * e[:, j]) / self.reference_output[channel]
+                )
 
-        # 将十进制摩尔吸光系数转换为自然对数吸光度对应的灵敏度
-        # LN10 完成 log10 到 ln 的转换，100 将光程单位从 m 转换为 cm
+        # 原有矩阵的单位转换
         self.S *= LN10 * self.optical_path_length * 100.0
+
+        # 原始矩阵同样进行单位转换
+        self.S_raw *= LN10 * self.optical_path_length * 100.0
+        print(self.S_raw)
 
     def output(self) -> dict[str, float]:
         """根据传感器实际输出反演各组分气体浓度

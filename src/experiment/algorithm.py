@@ -78,33 +78,3 @@ class CAlgorithm(Algorithm):
             algorithm.input({"F1": 1.0})
             result = algorithm.output()
         """
-        # 将输入格式化为以空格分隔的“通道 数值”对。
-        input_data = " ".join(f"{k} {v}" for k, v in self.al_input.items()) + "\n"
-
-        result: subprocess.CompletedProcess[str] = subprocess.run(
-            [self.exe_path],
-            input=input_data,
-            capture_output=True,
-            text=True,
-        )
-
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"算法执行失败，退出码：{result.returncode}，错误信息：{result.stderr}"
-            )
-
-        tokens = result.stdout.split()
-
-        # 输出必须包含“气体名称/浓度”对。
-        if len(tokens) % 2 != 0:
-            raise ValueError("算法输出格式错误，应为成对的气体名称和浓度。")
-
-        try:
-            # 解析交替出现的气体名称和浮点数标记。
-            self.al_output = {
-                tokens[i]: float(tokens[i + 1]) for i in range(0, len(tokens), 2)
-            }
-        except ValueError as e:
-            raise ValueError(f"算法输出包含无法解析的数据：{result.stdout}") from e
-
-        return self.al_output

@@ -1,5 +1,5 @@
 """GasConcentrationAlgorithm 评估流程的测试。"""
-
+from copy import deepcopy
 from pathlib import Path
 
 from domain.dataset import HitranGasDataset
@@ -8,8 +8,8 @@ from domain.sensor import TCS3448
 from experiment.algorithm import Algorithm, CAlgorithm
 from experiment.algorithm1 import GasConcentrationAlgorithm
 from experiment.algorithm2 import GasConcentrationAlgorithm2
+from experiment.calgorithm1 import CAlgorithm1
 from experiment.eval import EvaluationMachine
-
 
 BASE_DIR: Path = Path(__file__).resolve().parents[1]
 HITRAN_DIR: Path = BASE_DIR / "data" / "hitran_gas_data" / "10000_27000"
@@ -31,7 +31,7 @@ tcs3448: TCS3448 = TCS3448()
 
 def eval_algorithm(algorithm: Algorithm):
     eval_machine: EvaluationMachine = EvaluationMachine(
-        algorithm, real_dataset, tcs3448, fake_light_in, 20
+        algorithm, real_dataset, tcs3448, fake_light_in, 100
     )
     eval_machine.eval()
 
@@ -53,7 +53,7 @@ if __name__ == "__main__":
         0,
         1,
     )
-    calgorithm1 = CAlgorithm("c1", "/home/hhy/hhy-data/sketch_dec8a/tcs3448/gas_algorithm")
-    # eval_algorithm(algorithm1)
-    # eval_algorithm(algorithm2)
+    calgorithm1 = CAlgorithm1("c1", "/home/hhy/hhy-data/sketch_dec8a/tcs3448/main", tcs3448, fake_light_in)
+    eval_algorithm(algorithm1)
+    eval_algorithm(algorithm2)
     eval_algorithm(calgorithm1)
