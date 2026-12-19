@@ -13,7 +13,7 @@
 //
 // 返回值：
 //   成功时返回 n x 1 解矩阵；维度不匹配或矩阵奇异时返回空矩阵。
-Matrix solve(const Matrix& A, const Matrix& B);
+Matrix solve(const Matrix &A, const Matrix &B);
 
 // 求解带上下界约束的线性最小二乘问题：
 //     min || S * x - A ||_2^2,  lower <= x[j] <= upper
@@ -27,9 +27,9 @@ Matrix solve(const Matrix& A, const Matrix& B);
 // 返回值：
 //   成功时返回 cols x 1 解矩阵；参数非法时返回空矩阵。
 Matrix solve_bounded_least_squares(
-    const Matrix& S,
-    const Matrix& A,
+    const Matrix &S,
+    const Matrix &A,
     double lower,
     double upper);
 
-#endif  // SOLVE_H_
+#endif // SOLVE_H_
