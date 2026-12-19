@@ -5,7 +5,7 @@ from pathlib import Path
 from domain.dataset import HitranGasDataset
 from domain.factory import create_random_light
 from domain.sensor import TCS3448
-from experiment.algorithm import Algorithm
+from experiment.algorithm import Algorithm, CAlgorithm
 from experiment.algorithm1 import GasConcentrationAlgorithm
 from experiment.algorithm2 import GasConcentrationAlgorithm2
 from experiment.eval import EvaluationMachine
@@ -31,7 +31,7 @@ tcs3448: TCS3448 = TCS3448()
 
 def eval_algorithm(algorithm: Algorithm):
     eval_machine: EvaluationMachine = EvaluationMachine(
-        algorithm, real_dataset, tcs3448, fake_light_in, 2
+        algorithm, real_dataset, tcs3448, fake_light_in, 20
     )
     eval_machine.eval()
 
@@ -53,5 +53,7 @@ if __name__ == "__main__":
         0,
         1,
     )
-    eval_algorithm(algorithm1)
-    eval_algorithm(algorithm2)
+    calgorithm1 = CAlgorithm("c1", "/home/hhy/hhy-data/sketch_dec8a/tcs3448/gas_algorithm")
+    # eval_algorithm(algorithm1)
+    # eval_algorithm(algorithm2)
+    eval_algorithm(calgorithm1)
